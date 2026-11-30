@@ -65,7 +65,7 @@ async function mountHook(options: UseTreeSpecEditorOptions): Promise<{
                 liveRoot.update(React.createElement(Harness, { options: next, latestRef: latest }));
             });
         },
-        unmount: () => liveRoot.unmount(),
+        unmount: () => { act(() => liveRoot.unmount()); },
     };
 }
 

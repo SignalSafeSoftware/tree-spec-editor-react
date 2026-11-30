@@ -40,6 +40,7 @@ export type UseEditorHistoryResult = {
 
 export function useEditorHistory(isPublished: boolean, readOnly = false): UseEditorHistoryResult {
     const [tree, setTree] = useState<EditorTree | null>(null);
+    const treeRef = useRef<EditorTree | null>(null);
     const historyRef = useRef<EditorHistoryStack>(createEditorHistoryStack());
     const copiedNodeIdRef = useRef<string | null>(null);
     const [canUndo, setCanUndo] = useState(false);
@@ -62,13 +63,13 @@ export function useEditorHistory(isPublished: boolean, readOnly = false): UseEdi
     const commitTree = useCallback(
         (next: EditorTree | null) => {
             if (readOnly) return;
-            setTree((prev) => {
-                if (prev && next && !editorTreesEqual(prev, next)) {
-                    pushEditorHistory(historyRef.current, prev);
-                }
-                return next;
-            });
-            queueMicrotask(syncHistoryMeta);
+            const previous = treeRef.current;
+            if (previous && next && !editorTreesEqual(previous, next)) {
+                pushEditorHistory(historyRef.current, previous);
+            }
+            treeRef.current = next;
+            setTree(next);
+            syncHistoryMeta();
         },
         [syncHistoryMeta, readOnly],
     );
@@ -76,30 +77,35 @@ export function useEditorHistory(isPublished: boolean, readOnly = false): UseEdi
     const replaceTreeWithoutHistory = useCallback(
         (next: EditorTree | null) => {
             resetEditorHistory();
+            treeRef.current = next;
             setTree(next);
         },
         [resetEditorHistory],
     );
 
     const undo = useCallback(() => {
-        if (!tree || isPublished || readOnly) return false;
-        const result = popEditorUndo(historyRef.current, tree);
+        const current = treeRef.current;
+        if (!current || isPublished || readOnly) return false;
+        const result = popEditorUndo(historyRef.current, current);
         if (!result) return false;
         historyRef.current.future.unshift(result.currentSnapshot);
+        treeRef.current = result.nextTree;
         setTree(result.nextTree);
-        queueMicrotask(syncHistoryMeta);
+        syncHistoryMeta();
         return true;
-    }, [tree, isPublished, readOnly, syncHistoryMeta]);
+    }, [isPublished, readOnly, syncHistoryMeta]);
 
     const redo = useCallback(() => {
-        if (!tree || isPublished || readOnly) return false;
-        const result = popEditorRedo(historyRef.current, tree);
+        const current = treeRef.current;
+        if (!current || isPublished || readOnly) return false;
+        const result = popEditorRedo(historyRef.current, current);
         if (!result) return false;
         historyRef.current.past.push(result.currentSnapshot);
+        treeRef.current = result.nextTree;
         setTree(result.nextTree);
-        queueMicrotask(syncHistoryMeta);
+        syncHistoryMeta();
         return true;
-    }, [tree, isPublished, readOnly, syncHistoryMeta]);
+    }, [isPublished, readOnly, syncHistoryMeta]);
 
     const copySelectedNode = useCallback((selection: GraphSelection) => {
         if (selection.kind !== GRAPH_SELECTION_KIND.NODE || !selection.id) return false;

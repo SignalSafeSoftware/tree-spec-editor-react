@@ -5,6 +5,8 @@
 [![npm downloads per month](https://img.shields.io/npm/dm/@signalsafe/tree-spec-editor-react?label=downloads%2Fmonth)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor-react)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/SignalSafeSoftware/tree-spec-editor-react/blob/main/LICENSE)
 
+Release candidate: Qualify React 18.3.1 and 19.3.1. Commit canvas snapshots after React commits their nodes/edges, mutate history outside state updater callbacks, and retain the compiled loaded tree as the saved baseline. Renderer teardown in tests uses act; all behavioral assertions remain. No publication or host adoption is implied; local verification uses explicit sealed upstream archives until release-order lockfiles can be regenerated normally.
+
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
 Headless **React + React Flow** layer for the SignalSafe TreeSpec graph editor: canvas component, orchestration hook, and wiring to `@signalsafe/tree-spec-editor-core`.

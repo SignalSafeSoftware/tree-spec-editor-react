@@ -63,6 +63,7 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
     } = options;
 
     const isDraggingRef = useRef(false);
+    const pendingCommitRef = useRef(false);
     const nodesRef = useRef<Node[]>([]);
     const edgesRef = useRef<Edge[]>([]);
     const treeRef = useRef(tree);
@@ -122,13 +123,6 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
-    useEffect(() => {
-        nodesRef.current = nodes;
-    }, [nodes]);
-    useEffect(() => {
-        edgesRef.current = edges;
-    }, [edges]);
-
     const lastTreeRef = useRef<string>('');
     useEffect(() => {
         const nextKey = JSON.stringify({ tree, issues: issues.length });
@@ -173,6 +167,14 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
         [tree, onChange],
     );
 
+    useEffect(() => {
+        nodesRef.current = nodes;
+        edgesRef.current = edges;
+        if (!pendingCommitRef.current) return;
+        pendingCommitRef.current = false;
+        commit(nodes, edges);
+    }, [nodes, edges, commit]);
+
     const onMoveEnd = useCallback(
         (_event: MouseEvent | TouchEvent, viewport: Viewport) => {
             if (suppressViewportSaveRef.current) return;
@@ -183,24 +185,24 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
 
     const onNodesChangeWrapped = useCallback<OnNodesChange>(
         (changes) => {
-            onNodesChange(changes);
             const shouldCommit = changes.some((c: ReactFlowNodeChange) => {
                 if (c?.type === 'select' || c?.type === 'dimensions') return false;
                 if (c?.type === 'position' && c?.dragging) return false;
                 return true;
             });
-            if (shouldCommit) queueMicrotask(() => commit(nodesRef.current, edgesRef.current));
+            if (shouldCommit) pendingCommitRef.current = true;
+            onNodesChange(changes);
         },
-        [onNodesChange, commit],
+        [onNodesChange],
     );
 
     const onEdgesChangeWrapped = useCallback<OnEdgesChange>(
         (changes) => {
-            onEdgesChange(changes);
             const shouldCommit = changes.some((c: ReactFlowEdgeChange) => c?.type !== 'select');
-            if (shouldCommit) queueMicrotask(() => commit(nodesRef.current, edgesRef.current));
+            if (shouldCommit) pendingCommitRef.current = true;
+            onEdgesChange(changes);
         },
-        [onEdgesChange, commit],
+        [onEdgesChange],
     );
 
     const onNodeDragStart = useCallback(() => {

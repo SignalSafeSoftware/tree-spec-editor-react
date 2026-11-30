@@ -252,10 +252,10 @@
   resolved "https://registry.yarnpkg.com/@rolldown/pluginutils/-/pluginutils-1.0.1.tgz#e3fcee093fbb5ce765e1ad088ff4de2889f6f9be"
   integrity sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==
 
-"@signalsafe/tree-spec-editor-core@^0.2.4":
-  version "0.2.4"
-  resolved "https://registry.yarnpkg.com/@signalsafe/tree-spec-editor-core/-/tree-spec-editor-core-0.2.4.tgz#78e0f24f9815e94e27d62e2c62242787fe57af05"
-  integrity sha512-KrEI9NkYMEFjr1Lk6KJ+gEdTUqL9s9Gx2p7aivH+d4c8c4G82Scik+RyhJ3OCrm4QnVduD4FAG+IlL9HtsAKHw==
+"@signalsafe/tree-spec-editor-core@^0.2.6":
+  version "0.2.6"
+  resolved "https://registry.npmjs.org/@signalsafe/tree-spec-editor-core/-/tree-spec-editor-core-0.2.6.tgz#a758c614b3ada946a5dcc7f03b4e5f6760337d73"
+  integrity sha512-zo4TlPc+0j9/j0gPpEF4l/6hGWkts8qzt7cPWnF4+dHzNS/S4J87Vnr/rhA08lFuWeYrF3McrgBuOX87kWV0tA==
   dependencies:
     "@signalsafe/tree-spec" "^0.4.5"
     dagre "^0.8.5"
