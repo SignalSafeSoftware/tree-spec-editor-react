@@ -155,7 +155,7 @@ export function useEditorAdapter(adapterOptions: UseEditorAdapterOptions): UseEd
                             void validateRef.current(spec);
                         });
                     }
-                    lastSavedKeyRef.current = JSON.stringify(spec);
+                    lastSavedKeyRef.current = JSON.stringify(compileTreeSpec(nextTree));
                     setAutosaveStatus(AUTOSAVE_STATUS.IDLE);
                 }
             } catch {
@@ -331,8 +331,9 @@ export function useEditorAdapter(adapterOptions: UseEditorAdapterOptions): UseEd
                 const spec = coerceRawSpec(rawSpec);
                 if (spec != null) {
                     setRawTreeSpec(spec);
-                    replaceTreeWithoutHistory(decompileTreeSpec(spec));
-                    lastSavedKeyRef.current = JSON.stringify(spec);
+                    const nextTree = decompileTreeSpec(spec);
+                    replaceTreeWithoutHistory(nextTree);
+                    lastSavedKeyRef.current = JSON.stringify(compileTreeSpec(nextTree));
                     setAutosaveStatus(AUTOSAVE_STATUS.IDLE);
                 }
                 setShowDraftHistory(false);

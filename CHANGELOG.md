@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 — 2026-11-29
+
+Qualify React 18.3.1 and 19.3.1. Commit canvas snapshots after React commits their nodes/edges, mutate history outside state updater callbacks, and retain the compiled loaded tree as the saved baseline. Renderer teardown in tests uses act; all behavioral assertions remain.
+
+
 ## 0.3.5 — 2026-11-23
 
 - Publish npm releases through GitHub Actions OIDC trusted publishing.

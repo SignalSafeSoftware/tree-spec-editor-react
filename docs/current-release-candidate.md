@@ -1,15 +1,13 @@
-# Current npm release: @signalsafe/tree-spec-editor-react 0.3.5
+# Release candidate: @signalsafe/tree-spec-editor-react 0.3.6
 
-The trusted-publishing migration prepares patch `0.3.5` under immutable
-GitHub tag `v0.3.5`. Current release and authentication instructions are in
-[RELEASING.md](../RELEASING.md); the migration uses GitHub Actions OIDC rather than
-a permanent npm publishing token. Runtime exports and dependency ranges are
-unchanged by this patch. Host adoption and Python releases remain independent.
+The qualified React 18/19 hooks preserve synchronous history authority, batched undo/redo order and autosave identity boundaries. The coordinated dependency minimums match the reviewed learning-package integration.
 
-The release workflow is the source of publication evidence. This documentation
-follow-up does not reseal or republish an immutable package archive or move a tag.
+Normal published registry dependencies and genuine frozen locks are required before this candidate is tagged. Hosted CI, Sonar, packed-consumer checks and the exact archive gate remain enforced. The existing OIDC publisher is preserved; this release does not deploy a website or gallery.
+
+See [RELEASING.md](../RELEASING.md) for publisher and protected-branch requirements. Registry availability is established only by successful publication and downloaded-archive verification.
 
 ## Historical release and state record
+
 
 The previous snapshot below is retained for context; its version and publication
 status statements apply to that earlier snapshot.
