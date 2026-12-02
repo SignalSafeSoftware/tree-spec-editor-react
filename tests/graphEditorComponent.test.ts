@@ -1964,3 +1964,10 @@ it('suppresses viewport persistence until initial canvas geometry settles', asyn
     act(() => reactFlowState.latestProps.onMoveEnd({}, { x: 99, y: 99, zoom: 0.5 }));
     expect(onChange).toHaveBeenCalledTimes(1);
 });
+
+it('supports host-rendered Markdown display and a choice-free automatic source handle', async()=>{
+ const tree=createTree();tree.nodes.review.type='node';tree.nodes.review.next='start';
+ await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree,onChange:vi.fn(),renderNodeDisplay:node=>React.createElement('strong',{'data-display':node.id},node.prompt)}));});
+ expect(renderer!.root.findAllByProps({'data-display':'start'})).toHaveLength(1);
+ expect(renderer!.root.findAllByProps({id:'automatic'}).length).toBeGreaterThan(0);
+});

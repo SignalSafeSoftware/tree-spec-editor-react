@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import ReactFlow, {
     Background,
     ConnectionMode,
@@ -17,6 +17,7 @@ import {
     resolveGraphViewport,
     LAYOUT_SNAP_GRID,
     type EditorTree,
+    type EditorNode,
     type GraphSelection,
     type GraphEditorIssue,
 } from '@signalsafe/tree-spec-editor-core';
@@ -44,6 +45,7 @@ import { useGraphConnect } from './hooks/useGraphConnect.js';
 
 export type TreeSpecGraphEditorProps = {
     tree: EditorTree;
+    renderNodeDisplay?: (node: EditorNode) => ReactNode;
     onChange: (next: EditorTree) => void;
     issues?: GraphEditorIssue[];
     showMiniMap?: boolean;
@@ -83,6 +85,7 @@ export type TreeSpecGraphEditorProps = {
 
 function TreeSpecGraphInner({
     tree,
+    renderNodeDisplay,
     onChange,
     issues = [],
     selected,
@@ -217,6 +220,7 @@ function TreeSpecGraphInner({
     const canvasContextValue = useMemo<GraphEditorCanvasContextValue>(
         () => ({
             readOnly,
+            renderNodeDisplay,
             onDuplicateNode: (nodeId) => onDuplicateNode?.(nodeId),
             onDeleteNode: (nodeId) => onDeleteNode?.(nodeId),
             onResizeNode: resizeHandlers.handleResizeNode,
@@ -237,6 +241,7 @@ function TreeSpecGraphInner({
         }),
         [
             readOnly,
+            renderNodeDisplay,
             onDuplicateNode,
             onDeleteNode,
             resizeHandlers.handleResizeNode,

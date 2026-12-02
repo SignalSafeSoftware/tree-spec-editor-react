@@ -179,3 +179,12 @@ it('defaults a newly drawn terminal edge to at risk without inventing a previous
         },
     ]);
 });
+
+it('draws automatic continuation separately from choice transitions',()=>{
+ const tree=createTree();tree.nodes.review.type='node';tree.nodes.review.next='start';
+ const edges=buildEdgesFromTransitions(tree);const automatic=edges.find(edge=>edge.id==='automatic:review');
+ expect(automatic).toMatchObject({source:'review',target:'start',sourceHandle:'automatic',label:'Next'});
+ expect(buildTransitionsFromEdges(edges,tree.transitions)).toHaveLength(tree.transitions.length);
+ tree.nodes.review.next='absent';expect(buildEdgesFromTransitions(tree)).toHaveLength(tree.transitions.length);
+ delete tree.nodes.review.next;expect(buildEdgesFromTransitions(tree)).toHaveLength(tree.transitions.length);
+});

@@ -29,7 +29,7 @@ export function edgeLabelForTransition(tree: EditorTree, t: EditorTransition): s
 }
 
 export function buildEdgesFromTransitions(tree: EditorTree): Edge[] {
-    return tree.transitions.map((t) => {
+    const edges: Edge[] = tree.transitions.map((t) => {
         const node = tree.nodes[t.fromNodeId];
         const choice = node?.choices?.find((c) => c.id === t.fromChoiceId);
         const showLabel = choice ? shouldShowEdgeLabel(choice) : true;
@@ -54,12 +54,18 @@ export function buildEdgesFromTransitions(tree: EditorTree): Edge[] {
             style,
         };
     });
+    for (const node of Object.values(tree.nodes)) {
+        if (node.type !== 'node' || !node.next || !Object.prototype.hasOwnProperty.call(tree.nodes, node.next)) continue;
+        const style = buildEdgeStyle(undefined);
+        edges.push({id: `automatic:${node.id}`, source: node.id, target: node.next, sourceHandle: 'automatic', targetHandle: TARGET_HANDLE_ID, label: 'Next', focusable: false, deletable: false, reconnectable: false, type: resolveDefaultEdgeType(tree._meta), style: {...style, pointerEvents: 'none'}, markerEnd: buildEdgeMarker(resolveEdgePathStroke(style))});
+    }
+    return edges;
 }
 
 export function buildTransitionsFromEdges(edges: Edge[], existing: EditorTransition[]): EditorTransition[] {
     const existingById = new Map(existing.map((t) => [t.id, t] as const));
     return edges
-        .filter((e) => e.source && e.target && e.source !== END_NODE_ID)
+        .filter((e) => e.source && e.target && e.source !== END_NODE_ID && e.sourceHandle !== 'automatic')
         .map((e) => {
             const fromChoiceId = choiceIdFromHandle(e.sourceHandle);
             const prior = existingById.get(String(e.id));

@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import type { EditorNode } from '@signalsafe/tree-spec-editor-core';
 
 export type ChoiceDropTarget = {
     nodeId: string;
@@ -12,6 +13,7 @@ export type ChoiceDragState = {
 
 export type GraphEditorCanvasContextValue = {
     readOnly: boolean;
+    renderNodeDisplay?: ((node: EditorNode) => ReactNode) | undefined;
     onDuplicateNode: (nodeId: string) => void;
     onDeleteNode: (nodeId: string) => void;
     onResizeNode: (nodeId: string, width: number, height: number) => void;

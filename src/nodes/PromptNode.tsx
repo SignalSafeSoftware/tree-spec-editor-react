@@ -43,7 +43,7 @@ export function PromptNode({ data, selected, id }: PromptNodeProps) {
     const n = data.node;
     const choices = n.choices ?? [];
     const updateNodeInternals = useUpdateNodeInternals();
-    const { readOnly, onDuplicateNode, onDeleteNode, onResizeNode, onResizeNodeStart, choiceDrag, choiceDropTarget, onChoiceDragOver, onChoiceDrop } =
+    const { readOnly, renderNodeDisplay, onDuplicateNode, onDeleteNode, onResizeNode, onResizeNodeStart, choiceDrag, choiceDropTarget, onChoiceDragOver, onChoiceDrop } =
         useGraphEditorCanvas();
     const hasErrors = data.issuesErrors > 0;
     const borderClass = getPromptNodeBorderClass(hasErrors, data.issuesWarnings);
@@ -72,7 +72,7 @@ export function PromptNode({ data, selected, id }: PromptNodeProps) {
 
     useEffect(() => {
         updateNodeInternals(id);
-    }, [id, choices.length, editor.height, editor.width, updateNodeInternals]);
+    }, [id, n.type, n.prompt, choices.length, editor.height, editor.width, updateNodeInternals]);
 
     const handleResize = useCallback(() => {
         updateNodeInternals(id);
@@ -117,6 +117,7 @@ export function PromptNode({ data, selected, id }: PromptNodeProps) {
                     id={TARGET_HANDLE_ID}
                     className={TARGET_HANDLE_CLASS_DEFAULT}
                 />
+                {n.type === 'node' ? <Handle type="source" position={Position.Right} id="automatic" isConnectable={false} /> : null}
                 <PromptNodeHeader
                     node={n}
                     data={data}
@@ -130,10 +131,10 @@ export function PromptNode({ data, selected, id }: PromptNodeProps) {
                             className={joinClasses(EDITOR_TEXT_SM, EDITOR_SPACING_MB_0, promptTextClass)}
                             title={n.prompt || undefined}
                         >
-                            {n.prompt || <em className={EDITOR_MUTED}>(empty prompt)</em>}
+                            {renderNodeDisplay ? renderNodeDisplay(n) : n.prompt || <em className={EDITOR_MUTED}>(empty prompt)</em>}
                         </div>
                     </div>
-                    <PromptNodeChoicesList
+                    {n.type !== 'node' ? <PromptNodeChoicesList
                         nodeId={id}
                         choices={choices}
                         focusChoiceId={focusChoiceId}
@@ -143,7 +144,7 @@ export function PromptNode({ data, selected, id }: PromptNodeProps) {
                         choiceDropTarget={choiceDropTarget}
                         onChoiceDragOver={onChoiceDragOver}
                         onChoiceDrop={onChoiceDrop}
-                    />
+                    /> : null}
                 </div>
             </div>
         </>
