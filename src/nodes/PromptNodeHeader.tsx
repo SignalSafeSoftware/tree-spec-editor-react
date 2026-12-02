@@ -9,6 +9,7 @@ import {
     EDITOR_FLEX_ROW,
     EDITOR_FLEX_SHRINK_0,
     EDITOR_ICON,
+    EDITOR_PROMPT_ICON,
     EDITOR_MIN_W_0,
     EDITOR_MUTED,
     EDITOR_OVERFLOW_HIDDEN,
@@ -72,8 +73,9 @@ export function PromptNodeHeader({
                     )}
                     <div className={joinClasses(EDITOR_MIN_W_0, EDITOR_FLEX_GROW_1, EDITOR_OVERFLOW_HIDDEN)}>
                         <div className={joinClasses(EDITOR_TEXT_BOLD, EDITOR_TEXT_MD)}>
-                            {data.isStart ? '▶ ' : ''}
-                            {node.type}
+                            {data.isStart ? <span role="img" aria-label="Start node" title="Start node">★ </span> : null}
+                            {node.type === 'prompt' ? <span className={EDITOR_PROMPT_ICON} role="img" aria-label="Prompt" title="Prompt" /> : null}
+                            {node.id}
                             {editor.locked ? (
                                 <span
                                     className={joinClasses(EDITOR_ICON, 'graph-editor-icon--lock', EDITOR_SPACING_MS_1)}
@@ -92,7 +94,7 @@ export function PromptNodeHeader({
                         </div>
                     </div>
                 </div>
-                <div className={joinClasses(EDITOR_MUTED, EDITOR_TEXT_XS, EDITOR_FLEX_SHRINK_0)}>{node.id.slice(0, 8)}</div>
+                {node.type !== 'prompt' ? <div className={joinClasses(EDITOR_MUTED, EDITOR_TEXT_XS, EDITOR_FLEX_SHRINK_0)}>{node.type}</div> : null}
             </div>
         </div>
     );

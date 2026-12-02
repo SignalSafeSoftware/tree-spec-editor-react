@@ -1,11 +1,6 @@
 # @signalsafe/tree-spec-editor-react
 
-[![Build](https://github.com/SignalSafeSoftware/tree-spec-editor-react/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/SignalSafeSoftware/tree-spec-editor-react/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/@signalsafe/tree-spec-editor-react?logo=npm)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor-react)
-[![npm downloads per month](https://img.shields.io/npm/dm/@signalsafe/tree-spec-editor-react?label=downloads%2Fmonth)](https://www.npmjs.com/package/@signalsafe/tree-spec-editor-react)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/SignalSafeSoftware/tree-spec-editor-react/blob/main/LICENSE)
-
-Release candidate: Qualify React 18.3.1 and 19.3.1. Commit canvas snapshots after React commits their nodes/edges, mutate history outside state updater callbacks, and retain the compiled loaded tree as the saved baseline. Renderer teardown in tests uses act; all behavioral assertions remain. No publication or host adoption is implied; local verification uses explicit sealed upstream archives until release-order lockfiles can be regenerated normally.
+Unpublished 0.3.6 candidate: Qualify React 18.3.1 and 19.3.1. Commit canvas snapshots after React commits their nodes/edges, mutate history outside state updater callbacks, and retain the compiled loaded tree as the saved baseline. Renderer teardown in tests uses act; all behavioral assertions remain. No publication or host adoption is implied; local verification uses explicit sealed upstream archives until release-order lockfiles can be regenerated normally.
 
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
@@ -191,3 +186,5 @@ Save failures retain the local graph and saved baseline, clear `saving`, set exi
 Release `0.3.4` is a compatible maintenance update over published `0.3.3`. It adopts verified current dependencies and reviewed tooling without changing the public authoring model or host responsibilities. React 18 / React Flow 11 support and current read-only/save-failure contracts remain. See [release preparation](./RELEASING.md) for exact quality, artifact and publication gates.
 
 See the [current release documentation](docs/current-release-candidate.md) for release-specific compatibility and verification boundaries.
+
+`renderNodeDisplay(node)` lets a host render sanitized Markdown using its existing content renderer. Choice-free `node` continuations use a separate non-editable Next edge, never a fabricated choice transition.

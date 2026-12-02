@@ -81,3 +81,5 @@ function normalizeBtnTone(variant?: string): string {
     };
     return map[variant] ?? variant.replace(/^outline-/, '');
 }
+
+export const EDITOR_PROMPT_ICON = 'graph-editor-icon--prompt';

@@ -1,14 +1,13 @@
+# tree-spec-editor-react 0.3.7 — 2026-12-02
+
+Render automatic Next links and host-supplied Markdown displays while retaining graph selection and history behavior.
+
 # Changelog
 
-## 0.3.6 — 2026-11-29
+## 0.3.6 — unpublished candidate (2026-11-29)
 
 Qualify React 18.3.1 and 19.3.1. Commit canvas snapshots after React commits their nodes/edges, mutate history outside state updater callbacks, and retain the compiled loaded tree as the saved baseline. Renderer teardown in tests uses act; all behavioral assertions remain.
 
-
-## 0.3.5 — 2026-11-23
-
-- Publish npm releases through GitHub Actions OIDC trusted publishing.
-- Document the designated publisher, validation and token retirement process.
 
 All notable changes to this project will be documented in this file.
 
@@ -175,3 +174,7 @@ This is an isolated local candidate; no registry release or host adoption is imp
 [0.2.0]: https://github.com/SignalSafeSoftware/tree-spec-editor-react/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/SignalSafeSoftware/tree-spec-editor-react/releases/tag/v0.1.3
 [0.1.2]: https://github.com/SignalSafeSoftware/tree-spec-editor-react/releases/tag/v0.1.2
+
+Prompt nodes use the shared outlined question-bubble icon beside their key, with a Prompt tooltip and accessible label.
+
+`renderNodeDisplay(node)` lets a host render sanitized Markdown using its existing content renderer. Choice-free `node` continuations use a separate non-editable Next edge, never a fabricated choice transition.
