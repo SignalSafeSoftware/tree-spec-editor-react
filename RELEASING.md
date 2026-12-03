@@ -80,14 +80,14 @@ Publishing uses the trusted GitHub Actions workflow described above.
 3. Run locally:
 
    ```bash
-   yarn install --frozen-lockfile
-   yarn typecheck
-   yarn test
-   yarn build
+   npm ci --ignore-scripts
+   npm run typecheck
+   npm test
+   npm run build
    npm publish --dry-run
    ```
 
-4. Run artifact smoke test: `yarn smoke:package` (pack, temp consumer install, export/type checks — enforced in CI before publish).
+4. Run artifact smoke test: `npm run smoke:package` (pack, temp consumer install, export/type checks — enforced in CI before publish).
 
 ## Publish
 
@@ -114,4 +114,4 @@ Publishing uses the trusted GitHub Actions workflow described above.
 npm view @signalsafe/tree-spec-editor-react version
 ```
 
-CI runs `yarn smoke:package`, logs the package version, then publishes with `npm publish` using GitHub Actions OIDC authentication.
+CI runs `npm run smoke:package`, logs the package version, then publishes with `npm publish` using GitHub Actions OIDC authentication.
