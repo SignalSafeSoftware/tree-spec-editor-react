@@ -45,22 +45,22 @@
     "engines": {
         "node": ">=22.12.0"
     },
-    "packageManager": "yarn@1.22.22",
+    "packageManager": "npm@11.21.2",
     "publishConfig": {
         "access": "public"
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
-        "lint": "yarn typecheck",
+        "lint": "npm run typecheck",
         "typecheck": "tsc --noEmit",
         "pack:local": "npm pack --pack-destination ../../dist/reusable-npm",
         "smoke:package": "node scripts/smoke-package.mjs",
-        "docs:images": "yarn build && node docs/demo/generate-doc-images.mjs",
+        "docs:images": "npm run build && node docs/demo/generate-doc-images.mjs",
         "docs:check": "node docs/demo/generate-doc-images.mjs --check",
         "prepublishOnly": "npm run build",
         "prepare": "npm run build",
-        "test": "vitest run",
-        "test:coverage": "yarn test --coverage",
+        "test": "vitest run --configLoader native --no-cache",
+        "test:coverage": "npm run test -- --coverage",
         "test:monorepo": "cd ../../frontend && yarn vitest run --config vitest.tree-spec-editor-react.config.ts"
     },
     "dependencies": {
@@ -76,7 +76,7 @@
         "@types/react": "^18.2.66",
         "@types/react-dom": "^18.2.22",
         "@types/react-test-renderer": "^18.3.0",
-        "@vitest/coverage-v8": "5.0.5",
+        "@vitest/coverage-v8": "5.1.2",
         "playwright": "^1.62.1",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
@@ -84,6 +84,7 @@
         "reactflow": "^11.11.4",
         "typescript": "^7.0.2",
         "vite": "8.3.8",
-        "vitest": "5.0.5"
+        "vitest": "5.1.2",
+        "vitest-fail-on-console": "0.10.1"
     }
 }
