@@ -1,3 +1,4 @@
+import type { OutcomeAppearanceTable } from './outcomeAppearance.js';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { EditorNode } from '@signalsafe/tree-spec-editor-core';
 
@@ -12,6 +13,7 @@ export type ChoiceDragState = {
 };
 
 export type GraphEditorCanvasContextValue = {
+    outcomeAppearance?: OutcomeAppearanceTable | undefined;
     readOnly: boolean;
     renderNodeDisplay?: ((node: EditorNode) => ReactNode) | undefined;
     onDuplicateNode: (nodeId: string) => void;
@@ -19,6 +21,7 @@ export type GraphEditorCanvasContextValue = {
     onResizeNode: (nodeId: string, width: number, height: number) => void;
     /** Lock the node box height when a resize drag begins (prevents wrap reflow jumps). */
     onResizeNodeStart: (nodeId: string, width: number, height: number) => void;
+    onSelectNode?: (nodeId: string) => void;
     onSelectChoice: (nodeId: string, choiceId: string) => void;
     choiceDrag: ChoiceDragState | null;
     choiceDropTarget: ChoiceDropTarget | null;

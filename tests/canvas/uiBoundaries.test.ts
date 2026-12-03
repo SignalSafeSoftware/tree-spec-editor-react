@@ -1,3 +1,4 @@
+import { OUTCOME_APPEARANCE } from '../../src/outcomeAppearance';
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { END_NODE_ID } from '@signalsafe/tree-spec-editor-core';
@@ -229,4 +230,13 @@ it('empty and read-only choice lists never accept a drag without the editable ca
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(onChoiceDragOver).not.toHaveBeenCalled();
     expect(onChoiceDrop).not.toHaveBeenCalled();
+});
+
+it.each(['safe', 'at_risk', 'compromised'] as const)('colors the %s choice badge from the shared table', (outcome) => {
+    act(() => { renderer = TestRenderer.create(React.createElement(ChoiceCanvasRow, {
+        nodeId: 'n1', choice: { id: 'c1', label: 'First' }, choiceIndex: 0,
+        focusChoiceId: null, choiceTextClass: '', readOnly: false, outcome,
+    })); });
+    const badge = renderer!.root.findByProps({ title: OUTCOME_APPEARANCE[outcome].label });
+    expect(badge.props.style).toEqual({ backgroundColor: OUTCOME_APPEARANCE[outcome].color, color: OUTCOME_APPEARANCE[outcome].textColor });
 });

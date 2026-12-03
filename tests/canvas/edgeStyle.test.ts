@@ -33,7 +33,7 @@ describe('edgeStyle', () => {
     });
 
     it('buildEdgeMarker copies the arrow marker with the stroke color', () => {
-        expect(buildEdgeMarker('#aabbcc')).toMatchObject({ color: '#aabbcc' });
+        expect(buildEdgeMarker('#aabbcc')).toMatchObject({ color: '#aabbcc', markerUnits: 'userSpaceOnUse', width: 32, height: 32 });
     });
 
     it('buildEdgeStyle omits stroke when strokeColor is undefined', () => {
@@ -47,7 +47,8 @@ describe('edgeStyle', () => {
         expect(unselected.style).toEqual({ stroke: 'blue', strokeWidth: 2 });
 
         const selected = resolveSelectedEdgeStroke({ stroke: 'blue', strokeWidth: 2 }, true);
-        expect(selected.stroke).toBe(SELECTED_EDGE_STROKE);
-        expect(selected.style).toMatchObject({ stroke: SELECTED_EDGE_STROKE, strokeWidth: 2 });
+        expect(resolveSelectedEdgeStroke(undefined, true).stroke).toBe(SELECTED_EDGE_STROKE);
+        expect(selected.stroke).toBe('blue');
+        expect(selected.style).toMatchObject({ stroke: 'blue', strokeWidth: 2 });
     });
 });

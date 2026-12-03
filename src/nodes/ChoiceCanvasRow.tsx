@@ -1,3 +1,4 @@
+import { getOutcomeAppearance } from '../outcomeAppearance.js';
 import { type DragEvent, type MouseEvent } from 'react';
 import { Handle, Position } from 'reactflow';
 
@@ -38,6 +39,7 @@ import {
 export function ChoiceCanvasRow({
     nodeId,
     choice,
+    outcome,
     choiceIndex,
     focusChoiceId,
     choiceTextClass,
@@ -45,12 +47,14 @@ export function ChoiceCanvasRow({
 }: Readonly<{
     nodeId: string;
     choice: EditorChoice;
+    outcome?: string;
     choiceIndex: number;
     focusChoiceId: string | null;
     choiceTextClass: string;
     readOnly: boolean;
 }>) {
     const {
+        outcomeAppearance,
         choiceDrag,
         choiceDropTarget,
         onSelectChoice,
@@ -60,6 +64,7 @@ export function ChoiceCanvasRow({
         onChoiceDrop,
     } = useGraphEditorCanvas();
 
+    const appearance = getOutcomeAppearance(outcome, outcomeAppearance);
     const isFocused = focusChoiceId === choice.id;
     const isDropTarget =
         Boolean(choiceDrag) &&
@@ -170,7 +175,7 @@ export function ChoiceCanvasRow({
                     <span className={joinClasses(choiceTextClass, EDITOR_FLEX_GROW_1, EDITOR_MIN_W_0)} title={choice.label}>
                         {choice.label}
                     </span>
-                    <span className={joinClasses(editorBadgeToneClass('neutral'), EDITOR_FLEX_SHRINK_0)}>{choice.id}</span>
+                    <span title={appearance?.label} style={appearance ? { backgroundColor: appearance.color, color: appearance.textColor } : undefined} className={joinClasses(editorBadgeToneClass('neutral'), EDITOR_FLEX_SHRINK_0)}>{choice.id}</span>
                 </button>
                 <Handle
                     type="source"

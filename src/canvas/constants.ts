@@ -57,8 +57,10 @@ export const SELECTED_EDGE_STROKE = '#555';
 
 export const EDGE_ARROW_MARKER = {
     type: MarkerType.ArrowClosed,
-    width: 16,
-    height: 16,
+    // Keep the normal two-pixel stroke appearance without scaling on selection.
+    markerUnits: 'userSpaceOnUse',
+    width: 32,
+    height: 32,
 };
 
 export const TARGET_HANDLE_ID = 'in';

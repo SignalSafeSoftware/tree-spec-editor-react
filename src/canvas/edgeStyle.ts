@@ -47,9 +47,9 @@ export function resolveSelectedEdgeStroke(
     isEdgeSelected: boolean,
 ): { style: Edge['style']; stroke: string } {
     let nextStyle = style;
-    const stroke = isEdgeSelected ? SELECTED_EDGE_STROKE : resolveEdgePathStroke(nextStyle);
+    const stroke = isEdgeSelected && !style?.stroke ? SELECTED_EDGE_STROKE : resolveEdgePathStroke(nextStyle);
     if (isEdgeSelected) {
-        nextStyle = { ...nextStyle, stroke: SELECTED_EDGE_STROKE };
+        nextStyle = { ...nextStyle, stroke };
     }
     return { style: nextStyle, stroke };
 }

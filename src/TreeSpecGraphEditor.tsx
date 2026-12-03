@@ -1,3 +1,5 @@
+import type { OutcomeAppearanceTable } from './outcomeAppearance.js';
+import { wrappedEdgeTypes } from './canvas/WrappedEdge.js';
 import { useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import ReactFlow, {
     Background,
@@ -51,6 +53,10 @@ export type TreeSpecGraphEditorProps = {
     showMiniMap?: boolean;
     selected?: GraphSelection;
     onSelect?: (sel: GraphSelection) => void;
+    /** Navigate to a linked node, including host-managed canvas focus. */
+    outcomeAppearance?: OutcomeAppearanceTable;
+    getChoiceOutcome?: (nodeId: string, choiceId: string) => string | undefined;
+    onNodeNavigate?: (nodeId: string) => void;
     /** Called when a choice row is clicked on the canvas (after `onSelect` for the parent node). */
     onChoiceSelect?: (nodeId: string, choiceId: string) => void;
     /** Called when a choice is dropped after drag (reorder or move to another node). */
@@ -91,6 +97,9 @@ function TreeSpecGraphInner({
     selected,
     onSelect,
     onChoiceSelect,
+    onNodeNavigate,
+    outcomeAppearance,
+    getChoiceOutcome,
     onRepositionChoice,
     focusNodeId,
     focusChoiceId = null,
@@ -135,6 +144,8 @@ function TreeSpecGraphInner({
 
     const graphState = useCanvasGraphState({
         tree,
+        outcomeAppearance,
+    getChoiceOutcome,
         onChange,
         issues,
         issuesByNode,
@@ -208,9 +219,14 @@ function TreeSpecGraphInner({
 
     const onEdgeClick = useCallback(
         (_evt: unknown, edge: Edge) => {
+            const choiceId = choiceIdFromHandle(edge.sourceHandle);
+            if (onChoiceSelect && tree.nodes[edge.source]?.choices.some(choice => choice.id === choiceId)) {
+                onChoiceSelect(edge.source, choiceId);
+                return;
+            }
             onSelect?.({ kind: GRAPH_SELECTION_KIND.EDGE, id: edge.id });
         },
-        [onSelect],
+        [onSelect, onChoiceSelect, tree.nodes],
     );
 
     const onPaneClick = useCallback(() => {
@@ -221,10 +237,15 @@ function TreeSpecGraphInner({
         () => ({
             readOnly,
             renderNodeDisplay,
+            outcomeAppearance,
             onDuplicateNode: (nodeId) => onDuplicateNode?.(nodeId),
             onDeleteNode: (nodeId) => onDeleteNode?.(nodeId),
             onResizeNode: resizeHandlers.handleResizeNode,
             onResizeNodeStart: resizeHandlers.handleResizeNodeStart,
+            onSelectNode: (nodeId) => {
+                if (onNodeNavigate) onNodeNavigate(nodeId);
+                else onSelect?.({ kind: GRAPH_SELECTION_KIND.NODE, id: nodeId });
+            },
             onSelectChoice: (nodeId, choiceId) => {
                 if (onChoiceSelect) {
                     onChoiceSelect(nodeId, choiceId);
@@ -242,11 +263,13 @@ function TreeSpecGraphInner({
         [
             readOnly,
             renderNodeDisplay,
+            outcomeAppearance,
             onDuplicateNode,
             onDeleteNode,
             resizeHandlers.handleResizeNode,
             resizeHandlers.handleResizeNodeStart,
             onSelect,
+            onNodeNavigate,
             onChoiceSelect,
             choiceDrag,
             choiceDropTarget,
@@ -295,7 +318,8 @@ function TreeSpecGraphInner({
                         const fromChoiceId = choiceIdFromHandle(e.sourceHandle);
                         const hasIssue = fromChoiceId ? issueKeySet.has(`${e.source}::${fromChoiceId}`) : false;
                         const isEdgeSelected =
-                            selected?.kind === GRAPH_SELECTION_KIND.EDGE && selected.id === e.id;
+                            (selected?.kind === GRAPH_SELECTION_KIND.EDGE && selected.id === e.id) ||
+                            (focusNodeId === e.source && focusChoiceId === fromChoiceId);
                         let style = getIssueEdgeStyle(e.style, hasIssue);
                         const { style: resolvedStyle, stroke } = resolveSelectedEdgeStroke(style, isEdgeSelected);
                         style = resolvedStyle;
@@ -326,6 +350,7 @@ function TreeSpecGraphInner({
                     onPaneContextMenu={onPaneContextMenu}
                     onMoveEnd={onMoveEnd}
                     nodeTypes={nodeTypes}
+                    edgeTypes={wrappedEdgeTypes}
                 >
                     {showMiniMap ? <MiniMap pannable ariaLabel="Canvas overview — drag to pan" /> : null}
                     <Controls />

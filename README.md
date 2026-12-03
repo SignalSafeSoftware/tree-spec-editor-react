@@ -188,3 +188,15 @@ Release `0.3.4` is a compatible maintenance update over published `0.3.3`. It ad
 See the [current release documentation](docs/current-release-candidate.md) for release-specific compatibility and verification boundaries.
 
 `renderNodeDisplay(node)` lets a host render sanitized Markdown using its existing content renderer. Choice-free `node` continuations use a separate non-editable Next edge, never a fabricated choice transition.
+
+### Outcome appearance
+
+`OUTCOME_APPEARANCE` defines the shared terminal-outcome labels and colors: at_risk orange, safe green, compromised red. Canvas choice badges, edge paths and arrowheads use this table. Outcome colors take priority over custom edge strokes for terminal transitions; choices without outcomes remain neutral. Selected edges retain their color and use a thicker stroke. This is presentation only and does not change TreeSpec documents.
+
+Canvas edge labels support per-choice `render_hints.editor.labelWidth` (80–600px, default 200px). Automatic layout reserves horizontal room for wrapping labels and separates incoming labels into lanes; label positions follow their connected nodes. These hints do not affect learner text.
+
+`onNodeNavigate(nodeId)` lets destination links use the host’s shared select-and-focus action. Without it, destination links retain the `onSelect` node-selection fallback.
+
+`getChoiceOutcome(nodeId, choiceId)` optionally supplies host-authored choice classifications for edge and badge colors, including continuing routes; routing outcomes remain unchanged.
+
+The canvas accepts an optional `outcomeAppearance` table, keyed by the values returned by `getChoiceOutcome`. Each definition supplies `label`, `color`, and `textColor`; edges and choice badges use the same definition. Hosts own catalog persistence and assessment policy. Omitting the table retains the default outcome appearance.

@@ -1,6 +1,9 @@
+import { type OutcomeAppearanceTable, getOutcomeAppearance } from '../outcomeAppearance.js';
 import { TERMINAL_OUTCOME } from '@signalsafe/tree-spec';
 import {
     END_NODE_ID,
+    getEdgeLabelSize,
+    EDGE_LABEL_GAP,
     choiceIdFromHandle,
     resolveDefaultEdgeType,
     resolveEffectiveEdgeType,
@@ -22,21 +25,30 @@ export function edgeLabelForTransition(tree: EditorTree, t: EditorTransition): s
     const choice = node?.choices?.find((c) => c.id === t.fromChoiceId);
     const base = choice?.label || t.fromChoiceId;
     if (t.toNodeId === END_NODE_ID) {
-        const oc = t.outcome ?? TERMINAL_OUTCOME.AT_RISK;
-        return `${base}  →  END (${oc})`;
+        return `${base}  →  END`;
     }
     return base;
 }
 
-export function buildEdgesFromTransitions(tree: EditorTree): Edge[] {
+export function buildEdgesFromTransitions(tree: EditorTree, getChoiceOutcome?: (nodeId: string, choiceId: string) => string | undefined, outcomeAppearance?: OutcomeAppearanceTable): Edge[] {
     const edges: Edge[] = tree.transitions.map((t) => {
         const node = tree.nodes[t.fromNodeId];
         const choice = node?.choices?.find((c) => c.id === t.fromChoiceId);
         const showLabel = choice ? shouldShowEdgeLabel(choice) : true;
-        const strokeColor = choice ? resolveEdgeStrokeColor(choice) : undefined;
+        const outcomeColor = getOutcomeAppearance(getChoiceOutcome?.(t.fromNodeId,t.fromChoiceId) ?? (t.toNodeId === END_NODE_ID ? t.outcome : undefined), outcomeAppearance)?.color;
+        const strokeColor = outcomeColor ?? (choice ? resolveEdgeStrokeColor(choice) : undefined);
         const edgeType = choice
             ? resolveEffectiveEdgeType(choice, tree._meta)
             : resolveDefaultEdgeType(tree._meta);
+        const text = edgeLabelForTransition(tree, t);
+        const size = getEdgeLabelSize(choice, text);
+        const siblings = tree.transitions.filter(item => item.toNodeId === t.toNodeId);
+        const sizes = siblings.map(item => {
+            const sibling = tree.nodes[item.fromNodeId]?.choices.find(candidate => candidate.id === item.fromChoiceId);
+            return sibling && !shouldShowEdgeLabel(sibling) ? 0 : getEdgeLabelSize(sibling, edgeLabelForTransition(tree, item)).height + EDGE_LABEL_GAP;
+        });
+        const index = siblings.indexOf(t);
+        const labelOffsetY = sizes.slice(0, index).reduce((sum, height) => sum + height, 0) + (size.height + EDGE_LABEL_GAP) / 2 - sizes.reduce((sum, height) => sum + height, 0) / 2;
         const style = buildEdgeStyle(strokeColor);
         const markerStroke = resolveEdgePathStroke(style);
 
@@ -50,6 +62,7 @@ export function buildEdgesFromTransitions(tree: EditorTree): Edge[] {
             type: edgeType,
             label: showLabel ? edgeLabelForTransition(tree, t) : undefined,
             labelShowBg: true,
+            data: { labelWidth: size.width, labelOffsetY, routeType: edgeType, choiceId: choice?.id, choiceLabel: choice?.label || t.fromChoiceId, destinationId: t.toNodeId },
             markerEnd: buildEdgeMarker(markerStroke),
             style,
         };
@@ -57,7 +70,7 @@ export function buildEdgesFromTransitions(tree: EditorTree): Edge[] {
     for (const node of Object.values(tree.nodes)) {
         if (node.type !== 'node' || !node.next || !Object.prototype.hasOwnProperty.call(tree.nodes, node.next)) continue;
         const style = buildEdgeStyle(undefined);
-        edges.push({id: `automatic:${node.id}`, source: node.id, target: node.next, sourceHandle: 'automatic', targetHandle: TARGET_HANDLE_ID, label: 'Next', focusable: false, deletable: false, reconnectable: false, type: resolveDefaultEdgeType(tree._meta), style: {...style, pointerEvents: 'none'}, markerEnd: buildEdgeMarker(resolveEdgePathStroke(style))});
+        edges.push({id: `automatic:${node.id}`, source: node.id, target: node.next, sourceHandle: 'automatic', targetHandle: TARGET_HANDLE_ID, label: 'Next', data: { routeType: resolveDefaultEdgeType(tree._meta), destinationId: node.next }, focusable: false, deletable: false, reconnectable: false, type: resolveDefaultEdgeType(tree._meta), style: {...style, pointerEvents: 'none'}, markerEnd: buildEdgeMarker(resolveEdgePathStroke(style))});
     }
     return edges;
 }

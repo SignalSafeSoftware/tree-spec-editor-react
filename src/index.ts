@@ -26,3 +26,5 @@ export type {
     UseTreeSpecEditorResult,
     UseTreeSpecEditorState,
 } from './hooks/types.js';
+
+export { OUTCOME_APPEARANCE, getOutcomeAppearance } from './outcomeAppearance.js';

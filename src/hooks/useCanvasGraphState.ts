@@ -1,3 +1,4 @@
+import type { OutcomeAppearanceTable } from '../outcomeAppearance.js';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
     useEdgesState,
@@ -29,6 +30,8 @@ import { NODE_DRAG_HANDLE_SELECTOR } from '../canvas/constants.js';
 import type { PromptNodeData } from '../nodes/types.js';
 
 export type UseCanvasGraphStateOptions = {
+    outcomeAppearance?: OutcomeAppearanceTable | undefined;
+    getChoiceOutcome?: (nodeId: string, choiceId: string) => string | undefined;
     tree: EditorTree;
     onChange: (next: EditorTree) => void;
     issues: GraphEditorIssue[];
@@ -52,6 +55,8 @@ export type UseCanvasGraphStateResult = {
 
 export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCanvasGraphStateResult {
     const {
+        outcomeAppearance,
+        getChoiceOutcome,
         tree,
         onChange,
         issues,
@@ -98,6 +103,9 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
                 },
                 data: {
                     node: n,
+                    outcomesByChoice: Object.fromEntries((n.choices ?? []).map(choice => [choice.id,
+                        getChoiceOutcome?.(n.id,choice.id) ?? tree.transitions.find(edge => edge.fromNodeId === n.id && edge.fromChoiceId === choice.id && edge.toNodeId === END_NODE_ID)?.outcome,
+                    ])),
                     isStart: tree.start_node === n.id,
                     issuesTotal: issuesByNode.get(n.id)?.total ?? 0,
                     issuesErrors: issuesByNode.get(n.id)?.errors ?? 0,
@@ -116,9 +124,9 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
             draggable: true,
         });
         return arr;
-    }, [tree.nodes, tree.start_node, endNodePosition, issuesByNode, readOnly, resizeHeightByNodeId]);
+    }, [getChoiceOutcome, tree.nodes, tree.transitions, tree.start_node, endNodePosition, issuesByNode, readOnly, resizeHeightByNodeId]);
 
-    const initialEdges: Edge[] = useMemo(() => buildEdgesFromTransitions(tree), [tree]);
+    const initialEdges: Edge[] = useMemo(() => buildEdgesFromTransitions(tree, getChoiceOutcome, outcomeAppearance), [tree, getChoiceOutcome, outcomeAppearance]);
 
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
