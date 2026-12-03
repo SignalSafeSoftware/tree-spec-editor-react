@@ -22,6 +22,7 @@ import { ChoiceCanvasRow } from './ChoiceCanvasRow.js';
 export function PromptNodeChoicesList({
     nodeId,
     choices,
+    outcomesByChoice,
     focusChoiceId,
     choiceTextClass,
     readOnly,
@@ -32,6 +33,7 @@ export function PromptNodeChoicesList({
 }: Readonly<{
     nodeId: string;
     choices: EditorChoice[];
+    outcomesByChoice?: Readonly<Record<string, string | undefined>>;
     focusChoiceId: string | null;
     choiceTextClass: string;
     readOnly: boolean;
@@ -80,6 +82,7 @@ export function PromptNodeChoicesList({
                         key={c.id}
                         nodeId={nodeId}
                         choice={c}
+                        outcome={outcomesByChoice?.[c.id]}
                         choiceIndex={choiceIndex}
                         focusChoiceId={focusChoiceId}
                         choiceTextClass={choiceTextClass}

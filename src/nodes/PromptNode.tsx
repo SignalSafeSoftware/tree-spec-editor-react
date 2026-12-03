@@ -137,6 +137,7 @@ export function PromptNode({ data, selected, id }: PromptNodeProps) {
                     {n.type !== 'node' ? <PromptNodeChoicesList
                         nodeId={id}
                         choices={choices}
+                        outcomesByChoice={data.outcomesByChoice}
                         focusChoiceId={focusChoiceId}
                         choiceTextClass={choiceTextClass}
                         readOnly={readOnly}

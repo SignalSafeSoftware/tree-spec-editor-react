@@ -7,6 +7,7 @@ import {
 } from '@signalsafe/tree-spec-editor-core';
 
 import { buildEdgesFromTransitions, buildTransitionsFromEdges, edgeLabelForTransition } from '../../src/canvas/edgeBuilders';
+import { OUTCOME_APPEARANCE } from '../../src/outcomeAppearance';
 import { CHOICE_HANDLE_PREFIX, TARGET_HANDLE_ID } from '../../src/canvas/constants';
 
 function createTree(): EditorTree {
@@ -39,10 +40,10 @@ function createTree(): EditorTree {
 }
 
 describe('edgeBuilders', () => {
-    it('edgeLabelForTransition formats END transitions with outcome', () => {
+    it('edgeLabelForTransition formats END transitions without outcome text', () => {
         const tree = createTree();
         const transition = tree.transitions[1];
-        expect(edgeLabelForTransition(tree, transition)).toBe('Stop  →  END (safe)');
+        expect(edgeLabelForTransition(tree, transition)).toBe('Stop  →  END');
     });
 
     it('edgeLabelForTransition uses choice id when label is missing', () => {
@@ -122,8 +123,8 @@ describe('edgeBuilders', () => {
         ];
         const edges = buildEdgesFromTransitions(tree);
         expect(edges).toHaveLength(1);
-        expect(edges[0].label).toBe('ghost-choice  →  END (at_risk)');
-        expect(edges[0].style).toEqual({ strokeWidth: 2 });
+        expect(edges[0].label).toBe('ghost-choice  →  END');
+        expect(edges[0].style).toEqual({ stroke: OUTCOME_APPEARANCE.at_risk.color, strokeWidth: 2 });
     });
 
     it('buildTransitionsFromEdges preserves prior outcome for END targets without a choice node', () => {
@@ -187,4 +188,29 @@ it('draws automatic continuation separately from choice transitions',()=>{
  expect(buildTransitionsFromEdges(edges,tree.transitions)).toHaveLength(tree.transitions.length);
  tree.nodes.review.next='absent';expect(buildEdgesFromTransitions(tree)).toHaveLength(tree.transitions.length);
  delete tree.nodes.review.next;expect(buildEdgesFromTransitions(tree)).toHaveLength(tree.transitions.length);
+});
+
+it.each(['at_risk', 'safe', 'compromised'] as const)('uses the shared %s color for the edge and arrowhead', (outcome) => {
+    const tree = createTree();
+    tree.transitions[1].outcome = outcome;
+    const edge = buildEdgesFromTransitions(tree)[1];
+    expect(edge.style?.stroke).toBe(OUTCOME_APPEARANCE[outcome].color);
+    expect(edge.markerEnd).toMatchObject({ color: OUTCOME_APPEARANCE[outcome].color });
+});
+it('reserves separate lanes for parallel wrapped labels and excludes hidden siblings', () => {
+    const tree = createTree();
+    tree.transitions[0].toNodeId = END_NODE_ID;
+    tree.nodes.start.choices[0] = patchChoiceEdgeHints(tree.nodes.start.choices[0], { labelWidth: 120 });
+    const edges = buildEdgesFromTransitions(tree);
+    expect(edges[0].data.labelWidth).toBe(120);
+    expect(edges[0].data.labelOffsetY).toBeLessThan(edges[1].data.labelOffsetY);
+    tree.nodes.start.choices[0] = patchChoiceEdgeHints(tree.nodes.start.choices[0], { showLabel: false });
+    expect(buildEdgesFromTransitions(tree)[0].label).toBeUndefined();
+});
+it('uses host choice classifications on continuing edges without changing routing outcomes',()=>{
+    const tree=createTree();
+    const edges=buildEdgesFromTransitions(tree,()=> 'at_risk');
+    expect(edges[0].style?.stroke).toBe(OUTCOME_APPEARANCE.at_risk.color);
+    expect(tree.transitions[0].outcome).toBeUndefined();
+    expect(buildEdgesFromTransitions(tree,()=>undefined)[1].style?.stroke).toBe(OUTCOME_APPEARANCE.safe.color);
 });

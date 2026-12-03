@@ -1,3 +1,4 @@
+import { useGraphEditorCanvas } from '../src/GraphEditorCanvasContext';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestRenderer, act } from './reactTestRenderer';
@@ -464,7 +465,7 @@ describe('TreeSpecGraphEditor', () => {
         expect(root.findByProps({ 'data-testid': 'edge-edge-without-choice' }).props['data-stroke-dasharray']).toBe('');
         expect(root.findAll((node) => node.type === 'em' && node.children.includes('No choices'))).toHaveLength(1);
         expect(root.findByProps({ 'data-testid': 'edge-edge-without-choice' }).children.join('')).toContain(
-            'fallback-choice  →  END (at_risk)'
+            'fallback-choice  →  END'
         );
     });
 
@@ -1970,4 +1971,44 @@ it('supports host-rendered Markdown display and a choice-free automatic source h
  await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree,onChange:vi.fn(),renderNodeDisplay:node=>React.createElement('strong',{'data-display':node.id},node.prompt)}));});
  expect(renderer!.root.findAllByProps({'data-display':'start'})).toHaveLength(1);
  expect(renderer!.root.findAllByProps({id:'automatic'}).length).toBeGreaterThan(0);
+});
+
+it('selects a linked choice from an edge and falls back for unlinked edges', async () => {
+    const onChoiceSelect = vi.fn(), onSelect = vi.fn();
+    await act(async () => { renderer = TestRenderer.create(React.createElement(TreeSpecGraphEditor, {tree:createTree(),onChange:vi.fn(),onSelect,onChoiceSelect,focusNodeId:'start',focusChoiceId:'c1',selected:{kind:'node',id:'start'}})); });
+    await act(async () => reactFlowState.latestProps.onEdgeClick({}, {id:'t1',source:'start',sourceHandle:'choice:c1'}));
+    expect(onChoiceSelect).toHaveBeenCalledWith('start','c1');
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(reactFlowState.latestProps.edges.find((edge: {id:string})=>edge.id==='t1').selected).toBe(true);
+    await act(async () => {
+        reactFlowState.latestProps.onEdgeClick({}, {id:'unknown-choice',source:'start',sourceHandle:'choice:absent'});
+        reactFlowState.latestProps.onEdgeClick({}, {id:'unknown-node',source:'absent',sourceHandle:'choice:c1'});
+    });
+    expect(onSelect).toHaveBeenCalledWith({kind:'edge',id:'unknown-choice'});
+    expect(onSelect).toHaveBeenCalledWith({kind:'edge',id:'unknown-node'});
+});
+
+it.each([true,false])('forwards destination selection through the canvas context (host callback %s)',async(hasCallback)=>{
+    const onSelect=vi.fn();
+    let selectNode: ((id:string)=>void) | undefined;
+    function Probe(){selectNode=useGraphEditorCanvas().onSelectNode;return null;}
+    await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),renderNodeDisplay:()=>React.createElement(Probe),...(hasCallback?{onSelect}:{})}));});
+    expect(selectNode).toBeTypeOf('function');
+    await act(async()=>selectNode?.('END'));
+    expect(onSelect).toHaveBeenCalledTimes(hasCallback?1:0);
+    if(hasCallback)expect(onSelect).toHaveBeenCalledWith({kind:'node',id:'END'});
+});
+
+it('uses host node navigation for destination links when supplied',async()=>{
+    const onSelect=vi.fn(),onNodeNavigate=vi.fn();
+    let navigate: ((id:string)=>void) | undefined;
+    function Probe(){navigate=useGraphEditorCanvas().onSelectNode;return null;}
+    await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),onSelect,onNodeNavigate,renderNodeDisplay:()=>React.createElement(Probe)}));});
+    await act(async()=>navigate?.('END'));
+    expect(onNodeNavigate).toHaveBeenCalledWith('END');
+    expect(onSelect).not.toHaveBeenCalled();
+});
+it('colors node choice badges from host-authored classifications',async()=>{
+    await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),getChoiceOutcome:()=> 'safe'}));});
+    expect(reactFlowState.latestProps.nodes.find((node:{id:string})=>node.id==='start').data.outcomesByChoice.c1).toBe('safe');
 });

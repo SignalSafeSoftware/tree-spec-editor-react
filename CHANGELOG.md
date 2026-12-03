@@ -1,3 +1,7 @@
+## 0.3.8 — 2026-12-03
+
+Add wrapped transparent edge labels, destination navigation, configurable outcome appearance and stable edge selection geometry.
+
 # tree-spec-editor-react 0.3.7 — 2026-12-02
 
 Render automatic Next links and host-supplied Markdown displays while retaining graph selection and history behavior.
@@ -178,3 +182,13 @@ This is an isolated local candidate; no registry release or host adoption is imp
 Prompt nodes use the shared outlined question-bubble icon beside their key, with a Prompt tooltip and accessible label.
 
 `renderNodeDisplay(node)` lets a host render sanitized Markdown using its existing content renderer. Choice-free `node` continuations use a separate non-editable Next edge, never a fabricated choice transition.
+
+## Unreleased
+
+- Share terminal-outcome colors between canvas choice badges and edges; preserve colors when selected.
+
+- Local: wrap canvas edge labels using authored label width and reserve label space during automatic layout.
+
+- Select linked choices from canvas edges and keyboard-accessible edge labels.
+
+- Split edge labels into choice controls and destination links that select the target node.
