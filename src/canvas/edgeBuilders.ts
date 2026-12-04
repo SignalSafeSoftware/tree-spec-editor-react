@@ -68,7 +68,7 @@ export function buildEdgesFromTransitions(tree: EditorTree, getChoiceOutcome?: (
         };
     });
     for (const node of Object.values(tree.nodes)) {
-        if (node.type !== 'node' || !node.next || !Object.prototype.hasOwnProperty.call(tree.nodes, node.next)) continue;
+        if (node.type !== 'node' || !node.next || !Object.hasOwn(tree.nodes, node.next)) continue;
         const style = buildEdgeStyle(undefined);
         edges.push({id: `automatic:${node.id}`, source: node.id, target: node.next, sourceHandle: 'automatic', targetHandle: TARGET_HANDLE_ID, label: 'Next', data: { routeType: resolveDefaultEdgeType(tree._meta), destinationId: node.next }, focusable: false, deletable: false, reconnectable: false, type: resolveDefaultEdgeType(tree._meta), style: {...style, pointerEvents: 'none'}, markerEnd: buildEdgeMarker(resolveEdgePathStroke(style))});
     }

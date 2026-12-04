@@ -65,7 +65,7 @@ async function getSourceFingerprint() {
         { id: "docs/demo/treeSpecExample.mjs", path: new URL("./treeSpecExample.mjs", demoRoot) },
         { id: "node_modules/reactflow/dist/style.css", path: reactFlowStylesPath },
         { id: "package.json", path: new URL("../../package.json", demoRoot) },
-        { id: "yarn.lock", path: new URL("../../yarn.lock", demoRoot) },
+        { id: "package-lock.json", path: new URL("../../package-lock.json", demoRoot) },
         ...distributionFiles.map((path) => ({
             id: `dist/${path.pathname.slice(distributionRoot.pathname.length)}`,
             path,
@@ -108,7 +108,7 @@ async function verifyGeneratedImage(sourceFingerprint) {
     const hasExpectedStructure = expectedSvgFragments.every((fragment) => existing.includes(fragment));
 
     if (!hasCurrentSources || !hasExpectedStructure) {
-        throw new Error("docs/tree-spec-example-flow.svg is stale; run yarn docs:images");
+        throw new Error("docs/tree-spec-example-flow.svg is stale; run npm run docs:images");
     }
 }
 

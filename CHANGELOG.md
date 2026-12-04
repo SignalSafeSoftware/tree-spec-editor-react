@@ -1,3 +1,7 @@
+## 0.3.9 — 2026-12-03
+
+Simplify canvas edge rendering without changing selection or arrow geometry. Enforce unexpected-console failures, locked npm tooling, CI timeouts, and current verified documentation.
+
 ## 0.3.8 — 2026-12-03
 
 Add wrapped transparent edge labels, destination navigation, configurable outcome appearance and stable edge selection geometry.

@@ -21,8 +21,9 @@ export function WrappedEdge(props: EdgeProps<WrappedEdgeData>) {
     const straight = data?.routeType === 'straight';
     const y = straight || data?.labelOffsetY === undefined ? (sourceY + targetY) / 2 : targetY + data.labelOffsetY;
     const x = (sourceX + targetX) / 2;
+    const radius = data?.routeType === 'step' ? 0 : 5;
     const path = straight ? getStraightPath(props)[0] : labelLanePath(
-        { x: sourceX, y: sourceY }, { x: targetX, y: targetY }, y, data?.routeType === 'step' ? 0 : 5,
+        { x: sourceX, y: sourceY }, { x: targetX, y: targetY }, y, radius,
     );
     return <>
         <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} interactionWidth={props.interactionWidth} />

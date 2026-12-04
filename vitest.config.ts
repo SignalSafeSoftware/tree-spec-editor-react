@@ -25,6 +25,8 @@ export default defineConfig({
     },
     test: {
         environment: "node",
+        maxWorkers: 2,
+        setupFiles: ["tests/setup.mjs"],
         include: ["tests/**/*.test.ts"],
         coverage: {
             provider: "v8",

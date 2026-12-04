@@ -17,6 +17,7 @@ env:
 jobs:
     checks:
         name: Checks (Node ${{ matrix.node-version }})
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
@@ -29,23 +30,21 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
-            - name: Enable Yarn
-              run: corepack enable
-
             - name: Install dependencies
-              run: yarn install --frozen-lockfile
+              run: npm ci --ignore-scripts
 
             - name: Lint
-              run: yarn lint
+              run: npm run lint
 
             - name: Typecheck
-              run: yarn typecheck
+              run: npm run typecheck
 
             - name: Build
-              run: yarn build
+              run: npm run build
 
     tests:
         name: Tests (Node ${{ matrix.node-version }})
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
@@ -58,14 +57,14 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
-            - name: Enable Yarn
-              run: corepack enable
-
             - name: Install dependencies
-              run: yarn install --frozen-lockfile
+              run: npm ci --ignore-scripts
+
+            - name: Build package before distribution tests
+              run: npm run build
 
             - name: Test with coverage
-              run: yarn test:coverage
+              run: npm run test:coverage
 
             - name: Upload coverage
               if: matrix.node-version == '24'
@@ -77,6 +76,7 @@ jobs:
     docs:
         name: Documentation images
         needs: checks
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
@@ -85,26 +85,24 @@ jobs:
               with:
                   node-version: ${{ env.PUBLISH_NODE_VERSION }}
 
-            - name: Enable Yarn
-              run: corepack enable
-
             - name: Install dependencies
-              run: yarn install --frozen-lockfile
+              run: npm ci --ignore-scripts
 
             - name: Install Chromium
-              run: npx playwright install --with-deps chromium
+              run: node node_modules/playwright/cli.js install --with-deps chromium
 
             - name: Build
-              run: yarn build
+              run: npm run build
 
             - name: Verify documentation image
-              run: yarn docs:check
+              run: npm run docs:check
 
     scan:
         name: SonarCloud scan
         needs: tests
         if: |
             github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -120,14 +118,14 @@ jobs:
               with:
                   node-version: ${{ env.PUBLISH_NODE_VERSION }}
 
-            - name: Enable Yarn
-              run: corepack enable
-
             - name: Install dependencies
-              run: yarn install --frozen-lockfile
+              run: npm ci --ignore-scripts
+
+            - name: Build package before distribution tests
+              run: npm run build
 
             - name: Test with coverage
-              run: yarn test:coverage
+              run: npm run test:coverage
 
             - name: Verify coverage report
               run: |
@@ -157,6 +155,7 @@ jobs:
     smoke-package:
         name: Smoke package (Node ${{ matrix.node-version }})
         needs: [checks, tests, docs]
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
@@ -169,14 +168,11 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
-            - name: Enable Yarn
-              run: corepack enable
-
             - name: Install dependencies
-              run: yarn install --frozen-lockfile
+              run: npm ci --ignore-scripts
 
             - name: Smoke-test packed artifact
-              run: yarn smoke:package
+              run: npm run smoke:package
 
     publish:
         permissions:
@@ -189,6 +185,7 @@ jobs:
             needs.checks.result == 'success' &&
             needs.tests.result == 'success' &&
             needs.scan.result == 'success'
+        timeout-minutes: 20
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
@@ -199,14 +196,11 @@ jobs:
 
             - name: Install npm with trusted publishing support
               run: npm install --global npm@11.21.2 --ignore-scripts
-            - name: Enable Yarn
-              run: corepack enable
-
             - name: Install dependencies
-              run: yarn install --frozen-lockfile
+              run: npm ci --ignore-scripts
 
             - name: Verify artifact before publish
-              run: yarn smoke:package
+              run: npm run smoke:package
 
             - name: Check package version
               run: node -e "const p=require('./package.json'); console.log(p.name, p.version)"
