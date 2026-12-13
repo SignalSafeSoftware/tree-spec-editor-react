@@ -8,3 +8,16 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      react:
+        patterns:
+        - react
+        - react-dom
+        - '@types/react'
+        - '@types/react-dom'
+        - react-test-renderer
+        - '@types/react-test-renderer'
+      vitest:
+        patterns:
+        - vitest
+        - '@vitest/*'

@@ -77,13 +77,13 @@
         "@types/react-dom": "^18.2.22",
         "@types/react-test-renderer": "^18.3.0",
         "@vitest/coverage-v8": "5.1.2",
-        "playwright": "^1.62.1",
+        "playwright": "^1.65.2",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-test-renderer": "^18.3.1",
         "reactflow": "^11.11.4",
         "typescript": "^7.0.2",
-        "vite": "8.3.8",
+        "vite": "8.4.2",
         "vitest": "5.1.2",
         "vitest-fail-on-console": "0.10.1"
     }
