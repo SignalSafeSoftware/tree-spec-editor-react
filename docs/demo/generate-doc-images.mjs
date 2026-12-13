@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { createServer } from "vite";
 import { chromium } from "playwright";
+import { getImageDependencyInputs } from "./image-dependencies.mjs";
 
 const require = createRequire(import.meta.url);
 const demoRoot = new URL("./", import.meta.url);
@@ -64,14 +65,16 @@ async function getSourceFingerprint() {
         { id: "docs/demo/main.jsx", path: new URL("./main.jsx", demoRoot) },
         { id: "docs/demo/treeSpecExample.mjs", path: new URL("./treeSpecExample.mjs", demoRoot) },
         { id: "node_modules/reactflow/dist/style.css", path: reactFlowStylesPath },
-        { id: "package.json", path: new URL("../../package.json", demoRoot) },
-        { id: "package-lock.json", path: new URL("../../package-lock.json", demoRoot) },
+        { id: "docs/demo/image-dependencies.mjs", path: new URL("./image-dependencies.mjs", demoRoot) },
         ...distributionFiles.map((path) => ({
             id: `dist/${path.pathname.slice(distributionRoot.pathname.length)}`,
             path,
         })),
     ].sort((left, right) => left.id.localeCompare(right.id));
     const hash = createHash("sha256");
+    const lockfile = JSON.parse(await readFile(new URL("../../package-lock.json", demoRoot), "utf8"));
+    hash.update(JSON.stringify(getImageDependencyInputs(lockfile)));
+    hash.update("\0");
 
     for (const input of inputs) {
         hash.update(input.id);
