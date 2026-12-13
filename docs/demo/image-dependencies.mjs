@@ -13,7 +13,8 @@
 function resolveDependency(packages, parent, name) {
     let directory = parent;
     while (true) {
-        const candidate = `${directory ? `${directory}/` : ""}node_modules/${name}`;
+        const prefix = directory ? directory + "/" : "";
+        const candidate = `${prefix}node_modules/${name}`;
         if (Object.hasOwn(packages, candidate)) {
             return candidate;
         }
@@ -45,7 +46,7 @@ export function getImageDependencyInputs(lockfile) {
             ...Object.keys(entry.peerDependencies ?? {}),
             ...Object.keys(entry.optionalDependencies ?? {}),
         ]);
-        for (const name of [...names].sort()) {
+        for (const name of [...names].sort((left, right) => left.localeCompare(right))) {
             const path = resolveDependency(packages, parent, name);
             if (!path) {
                 if (Object.hasOwn(entry.optionalDependencies ?? {}, name) || entry.peerDependenciesMeta?.[name]?.optional) {
