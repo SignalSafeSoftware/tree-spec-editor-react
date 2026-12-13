@@ -15,8 +15,8 @@ env:
     PUBLISH_NODE_VERSION: "24"
 
 jobs:
-    checks:
-        name: Checks (Node ${{ matrix.node-version }})
+    build-checks:
+        name: Build checks (Node ${{ matrix.node-version }})
         timeout-minutes: 20
         runs-on: ubuntu-latest
         strategy:
@@ -30,8 +30,14 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
+            - name: Pin npm for lockfile verification
+              run: npm install --global npm@11.21.2 --ignore-scripts
+
             - name: Install dependencies
               run: npm ci --ignore-scripts
+
+            - name: Audit every locked dependency at all severities
+              run: npm audit --package-lock-only --include=dev --include=optional --include=peer --audit-level=info
 
             - name: Lint
               run: npm run lint
@@ -57,6 +63,9 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
+            - name: Pin npm for lockfile verification
+              run: npm install --global npm@11.21.2 --ignore-scripts
+
             - name: Install dependencies
               run: npm ci --ignore-scripts
 
@@ -75,7 +84,7 @@ jobs:
 
     docs:
         name: Documentation images
-        needs: checks
+        needs: build-checks
         timeout-minutes: 20
         runs-on: ubuntu-latest
         steps:
@@ -84,6 +93,9 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: ${{ env.PUBLISH_NODE_VERSION }}
+
+            - name: Pin npm for lockfile verification
+              run: npm install --global npm@11.21.2 --ignore-scripts
 
             - name: Install dependencies
               run: npm ci --ignore-scripts
@@ -117,6 +129,9 @@ jobs:
             - uses: actions/setup-node@v7
               with:
                   node-version: ${{ env.PUBLISH_NODE_VERSION }}
+
+            - name: Pin npm for lockfile verification
+              run: npm install --global npm@11.21.2 --ignore-scripts
 
             - name: Install dependencies
               run: npm ci --ignore-scripts
@@ -154,7 +169,7 @@ jobs:
 
     smoke-package:
         name: Smoke package (Node ${{ matrix.node-version }})
-        needs: [checks, tests, docs]
+        needs: [build-checks, tests, docs]
         timeout-minutes: 20
         runs-on: ubuntu-latest
         strategy:
@@ -168,11 +183,41 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
+            - name: Pin npm for lockfile verification
+              run: npm install --global npm@11.21.2 --ignore-scripts
+
             - name: Install dependencies
               run: npm ci --ignore-scripts
 
             - name: Smoke-test packed artifact
               run: npm run smoke:package
+
+    checks:
+        name: Checks (Node ${{ matrix.node-version }})
+        if: always()
+        needs: [build-checks, tests, docs, scan, smoke-package]
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                node-version: ["22", "24"]
+        steps:
+            - name: Require package, dependency and eligible Sonar checks
+              env:
+                  BUILD_RESULT: ${{ needs.build-checks.result }}
+                  TEST_RESULT: ${{ needs.tests.result }}
+                  DOCS_RESULT: ${{ needs.docs.result }}
+                  SMOKE_RESULT: ${{ needs.smoke-package.result }}
+                  SCAN_RESULT: ${{ needs.scan.result }}
+                  SONAR_ELIGIBLE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+              run: |
+                  for result in "$BUILD_RESULT" "$TEST_RESULT" "$DOCS_RESULT" "$SMOKE_RESULT"; do
+                    test "$result" = success || { echo "Required package/dependency prerequisite did not succeed: $result"; exit 1; }
+                  done
+                  if [ "$SONAR_ELIGIBLE" = true ]; then
+                    test "$SCAN_RESULT" = success || { echo "Required Sonar prerequisite did not succeed: $SCAN_RESULT"; exit 1; }
+                  else
+                    test "$SCAN_RESULT" = skipped || { echo "Fork Sonar boundary changed: $SCAN_RESULT"; exit 1; }
+                  fi
 
     publish:
         permissions:
@@ -196,6 +241,7 @@ jobs:
 
             - name: Install npm with trusted publishing support
               run: npm install --global npm@11.21.2 --ignore-scripts
+
             - name: Install dependencies
               run: npm ci --ignore-scripts
 

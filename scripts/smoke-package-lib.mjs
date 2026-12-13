@@ -189,7 +189,7 @@ export function runSmokePackage(config) {
             )}\n`,
         );
 
-        run(['install', '--no-fund', '--no-audit'], { cwd: consumerDir });
+        run(['install', '--ignore-scripts', '--strict-peer-deps', '--no-fund', '--no-audit'], { cwd: consumerDir });
 
         if (config.runtimeChecks?.length) {
             runRuntimeChecks(consumerDir, pkg.name, config.runtimeChecks);
