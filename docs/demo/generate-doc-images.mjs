@@ -76,10 +76,12 @@ async function getSourceFingerprint() {
     hash.update(JSON.stringify(getImageDependencyInputs(lockfile)));
     hash.update("\0");
 
-    for (const input of inputs) {
+    const contents = await Promise.all(inputs.map((input) => readFile(input.path)));
+
+    for (const [index, input] of inputs.entries()) {
         hash.update(input.id);
         hash.update("\0");
-        hash.update(await readFile(input.path));
+        hash.update(contents[index]);
         hash.update("\0");
     }
 
@@ -158,7 +160,9 @@ async function main() {
     }
 }
 
-main().catch((error) => {
+try {
+    await main();
+} catch (error) {
     console.error(error);
     process.exitCode = 1;
-});
+}
