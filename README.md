@@ -151,14 +151,18 @@ Pass `contextualZoom={false}` to disable automatic viewport fitting.
 
 Requires Node.js **>=22.12.0** (`engines.node`). CI runs checks, tests, and smoke on Node **22** and **24**; publish uses Node **24**. Node 20 is no longer supported (GitHub Actions Node 20 deprecation).
 
-`yarn build` uses `tsconfig.build.json` and resolves `@signalsafe/*` from `node_modules`. Ecosystem sibling `paths` in `tsconfig.json` apply to local typecheck/tests only.
+Use the declared npm version and frozen lockfile. Builds and type checks resolve `@signalsafe/*` from installed packages so the standalone repository verifies the same declarations as consumers.
 
 ```bash
-yarn install
-yarn build
-yarn test
-yarn typecheck
+npm ci --ignore-scripts --engine-strict
+npm run build
+npm run test:coverage
+npm run typecheck
+npm run docs:check
+npm run smoke:package
 ```
+
+Coverage requires 100% per file for runtime code, authored smoke/release tools and the documentation preview. The coverage command also measures the executable Vitest configuration with Node's native runner. Required CI adds the independently covered shared Python verifier and reconciles all eligible sources with native reports, exact-revision Sonar findings, raw coverage counters and dependency risks. Missing analysis or unknown evidence fails package completion.
 
 ## Security
 

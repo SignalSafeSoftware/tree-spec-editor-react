@@ -4,13 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/**
- * @param {{
- *   runtimeChecks?: Array<{ subpath?: string; exports: string[] }>;
- *   typecheckSubpaths?: string[];
- * }} config
- */
-function fixNodeEsmRelativeImports(targetDir) {
+export function fixNodeEsmRelativeImports(targetDir) {
     if (!fs.existsSync(targetDir)) {
         return;
     }
@@ -32,9 +26,6 @@ function fixNodeEsmRelativeImports(targetDir) {
     };
 
     const resolveRuntimeSpecifier = (filePath, specifier) => {
-        if (!specifier.startsWith('./') && !specifier.startsWith('../')) {
-            return specifier;
-        }
         if (explicitExtensionRe.test(specifier)) {
             return specifier;
         }
@@ -121,18 +112,15 @@ function runStandaloneBuild(root, npmCmd) {
     }
 }
 
-export function runSmokePackage(config) {
-    const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+/**
+ * @param {{
+ *   runtimeChecks?: Array<{ subpath?: string; exports: string[] }>;
+ *   typecheckSubpaths?: string[];
+ * }} config
+ */
+export function runSmokePackage(config, root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')) {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-
-    const run = (args, opts = {}) => {
-        execFileSync(npmCmd, args, {
-            cwd: opts.cwd || root,
-            stdio: 'inherit',
-            env: { ...process.env, ...opts.env },
-        });
-    };
 
     runStandaloneBuild(root, npmCmd);
 
@@ -145,8 +133,7 @@ export function runSmokePackage(config) {
         .trim()
         .split('\n')
         .map((line) => line.trim())
-        .filter(Boolean)
-        .pop();
+        .findLast(Boolean);
     if (!tgzName) {
         throw new Error('npm pack did not return a tarball name');
     }
@@ -181,6 +168,7 @@ export function runSmokePackage(config) {
                     name: 'smoke-consumer',
                     private: true,
                     type: 'module',
+                    allowScripts: { [pkg.name]: false },
                     dependencies,
                     devDependencies,
                 },
@@ -189,7 +177,7 @@ export function runSmokePackage(config) {
             )}\n`,
         );
 
-        run(['install', '--ignore-scripts', '--strict-peer-deps', '--no-fund', '--no-audit'], { cwd: consumerDir });
+        execFileSync(npmCmd, ['install', '--ignore-scripts', '--strict-peer-deps', '--no-fund', '--no-audit'], { cwd: consumerDir, stdio: 'inherit' });
 
         if (config.runtimeChecks?.length) {
             runRuntimeChecks(consumerDir, pkg.name, config.runtimeChecks);
@@ -238,8 +226,9 @@ function runRuntimeChecks(consumerDir, packageName, runtimeChecks) {
         const alias = `mod${index}`;
         lines.push(`const ${alias} = await import(${JSON.stringify(spec)});`);
         for (const exportName of check.exports) {
+            const message = JSON.stringify(`missing export ${exportName} from ${spec}`);
             lines.push(
-                `assert.ok(typeof ${alias}.${exportName} !== "undefined", ${JSON.stringify(`missing export ${exportName} from ${spec}`)});`,
+                `assert.ok(typeof ${alias}.${exportName} !== "undefined", ${message});`,
             );
         }
         lines.push('');
@@ -279,14 +268,15 @@ function runTypeChecks(consumerDir, packageName, subpaths) {
         )}\n`,
     );
 
-    execFileSync('npx', ['tsc', '-p', 'tsconfig.json'], {
+    const compiler = path.join(consumerDir, 'node_modules/typescript/bin/tsc');
+    execFileSync(process.execPath, [compiler, '-p', 'tsconfig.json'], {
         cwd: consumerDir,
         stdio: 'inherit',
     });
     console.log('type declaration checks OK');
 }
 
-function verifyTarballContents(tgzPath, pkg) {
+export function verifyTarballContents(tgzPath, pkg) {
     const listing = execFileSync('tar', ['-tf', tgzPath], { encoding: 'utf8' })
         .trim()
         .split('\n')

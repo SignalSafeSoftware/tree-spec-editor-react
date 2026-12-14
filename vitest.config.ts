@@ -27,12 +27,12 @@ export default defineConfig({
         environment: "node",
         maxWorkers: 2,
         setupFiles: ["tests/setup.mjs"],
-        include: ["tests/**/*.test.ts"],
+        include: ["tests/**/*.test.{ts,mjs}"],
         coverage: {
             provider: "v8",
-            include: ["src/**", "docs/demo/image-dependencies.mjs", "docs/demo/generate-doc-images.mjs"],
+            include: ["src/**", "scripts/**", "docs/demo/*.{mjs,jsx}", "vitest.config.ts"],
             exclude: ["src/**/*.d.ts"],
-            reporter: ["text", "lcov"],
+            reporter: ["text", "json-summary", "lcov"],
             reportsDirectory: "coverage",
             thresholds: {
                 statements: 100,

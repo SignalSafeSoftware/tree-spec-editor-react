@@ -111,17 +111,27 @@ jobs:
 
     scan:
         name: SonarCloud scan
-        needs: tests
-        if: |
-            github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        needs: [build-checks, tests, docs]
+        if: ${{ !cancelled() }}
         timeout-minutes: 20
         runs-on: ubuntu-latest
         permissions:
             contents: read
-            pull-requests: write
         env:
             SONAR_TOKEN: ${{ secrets.PACKAGES_SONAR_TOKEN }}
         steps:
+            - name: Require trusted source checks and analysis access
+              env:
+                  TRUSTED: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+                  BUILD_RESULT: ${{ needs.build-checks.result }}
+                  TEST_RESULT: ${{ needs.tests.result }}
+                  DOCS_RESULT: ${{ needs.docs.result }}
+              run: |
+                  test "$TRUSTED" = true
+                  test -n "$SONAR_TOKEN"
+                  for result in "$BUILD_RESULT" "$TEST_RESULT" "$DOCS_RESULT"; do
+                    test "$result" = success
+                  done
             - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
@@ -148,25 +158,72 @@ jobs:
                   grep '^SF:src/' coverage/lcov.info
                   grep '^SF:docs/demo/generate-doc-images.mjs$' coverage/lcov.info
 
+            - uses: actions/setup-python@v7
+              with:
+                  python-version: "3.12"
+
+            - name: Verify the shared checker with complete branch coverage
+              env:
+                  COVERAGE_FILE: ${{ runner.temp }}/sonar-policy.coverage
+              run: |
+                  python3 -m venv "$RUNNER_TEMP/sonar-policy"
+                  "$RUNNER_TEMP/sonar-policy/bin/python" -m pip install --require-hashes -r .codex/skills/sonar-code-audit/requirements.txt
+                  "$RUNNER_TEMP/sonar-policy/bin/python" -m coverage run --rcfile=/dev/null --branch --source=.codex/skills/sonar-code-audit/scripts --omit='*/test_verify_sonar.py' -m unittest discover -s .codex/skills/sonar-code-audit/scripts -p test_verify_sonar.py
+                  "$RUNNER_TEMP/sonar-policy/bin/python" -m coverage report --rcfile=/dev/null --fail-under=100
+                  "$RUNNER_TEMP/sonar-policy/bin/python" -m coverage xml --rcfile=/dev/null -o coverage/sonar-policy.xml
+
+            - name: Record the actual analyzed checkout
+              id: source
+              env:
+                  REF_TYPE: ${{ github.ref_type }}
+                  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+              run: |
+                  revision=$(git rev-parse HEAD)
+                  if [ "$REF_TYPE" = tag ]; then
+                    git fetch --no-tags origin "refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH"
+                    test "$revision" = "$(git rev-parse "refs/remotes/origin/$DEFAULT_BRANCH")" || {
+                      echo '::error::Tag analysis requires the current fetched default-branch revision.'
+                      exit 1
+                    }
+                  fi
+                  echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
             - name: SonarCloud scan
               uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
               with:
-                  args: -Dsonar.qualitygate.wait=true
+                  args: -Dsonar.qualitygate.wait=true -Dsonar.scm.revision=${{ steps.source.outputs.revision }}
               env:
                   SONAR_TOKEN: ${{ secrets.PACKAGES_SONAR_TOKEN }}
 
-            - name: Sonar PR comment
-              if: github.event_name == 'pull_request'
-              uses: actions/github-script@v9
+            - name: Enforce complete exact-revision findings and coverage
+              env:
+                  SONAR_PR: ${{ github.event.pull_request.number }}
+                  SONAR_BRANCH: ${{ github.ref_name }}
+                  REF_TYPE: ${{ github.ref_type }}
+                  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+                  SOURCE_REVISION: ${{ steps.source.outputs.revision }}
+                  SONAR_READ_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
+              run: |
+                  set -- --project signalsafe-package-tree-spec-editor-react --default-branch "$DEFAULT_BRANCH" --revision "$SOURCE_REVISION"
+                  if [ -n "$SONAR_PR" ]; then
+                    set -- "$@" --pull-request "$SONAR_PR"
+                  else
+                    if [ "$REF_TYPE" = tag ]; then SONAR_BRANCH=$DEFAULT_BRANCH; fi
+                    set -- "$@" --branch "$SONAR_BRANCH"
+                  fi
+                  python3 .codex/skills/sonar-code-audit/scripts/verify_sonar.py "$@"
+
+            - name: Preserve completion evidence
+              if: always()
+              uses: actions/upload-artifact@v7
               with:
-                  script: |
-                      const body = `SonarCloud analysis for \`@signalsafe/tree-spec-editor-react\` (\`signalsafe-package-tree-spec-editor-react\`) completed with result \`${{ job.status }}\`.`;
-                      await github.rest.issues.createComment({
-                          owner: context.repo.owner,
-                          repo: context.repo.repo,
-                          issue_number: context.issue.number,
-                          body,
-                      });
+                  name: tree-editor-react-sonar-${{ github.sha }}
+                  path: |
+                      sonar-verification.json
+                      .scannerwork/report-task.txt
+                      coverage/
+                  retention-days: 7
+                  if-no-files-found: error
 
     smoke-package:
         name: Smoke package (Node ${{ matrix.node-version }})
@@ -214,11 +271,8 @@ jobs:
                   for result in "$BUILD_RESULT" "$TEST_RESULT" "$DOCS_RESULT" "$SMOKE_RESULT"; do
                     test "$result" = success || { echo "Required package/dependency prerequisite did not succeed: $result"; exit 1; }
                   done
-                  if [ "$SONAR_ELIGIBLE" = true ]; then
-                    test "$SCAN_RESULT" = success || { echo "Required Sonar prerequisite did not succeed: $SCAN_RESULT"; exit 1; }
-                  else
-                    test "$SCAN_RESULT" = skipped || { echo "Fork Sonar boundary changed: $SCAN_RESULT"; exit 1; }
-                  fi
+                  test "$SONAR_ELIGIBLE" = true || { echo '::error::Complete qualification requires trusted exact-revision Sonar evidence.'; exit 1; }
+                  test "$SCAN_RESULT" = success || { echo "Required Sonar prerequisite did not succeed: $SCAN_RESULT"; exit 1; }
 
     publish:
         permissions:
@@ -257,19 +311,6 @@ jobs:
             - name: Verify exact approved archive and version tag
               id: artifact
               run: |
-                  node --input-type=module <<'NODE'
-                  import assert from 'node:assert/strict';
-                  import { readFileSync, appendFileSync } from 'node:fs';
-                  import { createHash } from 'node:crypto';
-                  import process from 'node:process';
-                  const expected = JSON.parse(readFileSync('release-artifact.json', 'utf8'));
-                  const [packed] = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/approved-pack.json`, 'utf8'));
-                  assert.equal(packed.name, expected.name);
-                  assert.equal(packed.version, expected.version);
-                  assert.equal(process.env.GITHUB_REF_NAME, `v${expected.version}`);
-                  assert.equal(packed.filename, `${expected.name.slice(1).replace('/', '-')}-${expected.version}.tgz`);
-                  assert.equal(createHash('sha256').update(readFileSync(packed.filename)).digest('hex'), expected.sha256);
-                  appendFileSync(process.env.GITHUB_OUTPUT, `archive=${packed.filename}\n`);
-                  NODE
+                  node scripts/verify-release-artifact.mjs
             - name: Publish to npm
               run: npm publish "${{ steps.artifact.outputs.archive }}" --access public --ignore-scripts

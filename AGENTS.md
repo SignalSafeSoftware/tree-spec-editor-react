@@ -10,7 +10,7 @@
 
 ## Quality gates
 
-Run `yarn typecheck`, `yarn test:coverage` and `yarn smoke:package`. Update the pinned version assertion in `tests/package-metadata.test.ts` when bumping.
+Run `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:coverage`, `npm run docs:check` and `npm run smoke:package` on Node 22 and 24. Coverage includes runtime, authored smoke/release tools, the documentation preview and native executable configuration. The shared Python verifier has its own isolated 100% branch-coverage report; required CI reconciles every eligible tracked source with its native report and exact-revision Sonar evidence. Update the pinned version assertion in `tests/package-metadata.test.ts` when bumping.
 
 ## Releases
 
@@ -29,8 +29,13 @@ gate pass.
 Use fresh evidence for the final revision and inspect code issues, security
 hotspots and the separate dependency-risk inventory, including new advisories
 against unchanged dependencies. Cover owned languages/manifests and
-direct/transitive production/development dependencies. Fix new in-scope findings
-or record a justified, properly reviewed disposition; explicitly report remaining
+direct/transitive production/development dependencies. Reconcile repository and
+provider inventories. Require zero unresolved actionable findings/risks and 100%
+overall/new coverage for eligible owned authored executable code, including
+scripts/examples and nested languages. Enforce raw uncovered counts and complete
+inventories in CI; a runtime-only report or rounded badge is insufficient. Fix
+all in-scope findings or record an evidence-backed, properly reviewed false-positive
+or safe disposition; Accepted genuine risk remains incomplete. Explicitly report remaining
 risks and unavailable verification. Preserve stronger existing gates and run the
 owning package's required checks. A skill instruction or passing gate does not
 establish that the actual findings were reviewed.
