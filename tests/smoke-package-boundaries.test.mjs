@@ -36,7 +36,7 @@ beforeEach(() => {
             roots.push(args.at(-1));
             return '\n fixture.tgz \n';
         }
-        if (executable === 'tar')
+        if (executable === '/usr/bin/tar' || executable === String.raw`C:\Windows\System32\tar.exe`)
             return 'package/package.json\npackage/README.md\npackage/LICENSE\n';
         if (args[0] === 'install') {
             roots.push(options.cwd);

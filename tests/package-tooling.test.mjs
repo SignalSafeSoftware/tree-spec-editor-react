@@ -8,6 +8,7 @@ import {
     fixNodeEsmRelativeImports,
     runSmokePackage,
     verifyTarballContents,
+    systemTarCommand,
 } from '../scripts/smoke-package-lib.mjs';
 
 const roots = [];
@@ -29,11 +30,17 @@ function archive(root, files) {
         writeFileSync(file, content);
     }
     const output = join(root, 'fixture.tgz');
-    execFileSync('tar', ['-czf', output, '-C', parent, 'package']);
+    execFileSync(systemTarCommand(), ['-czf', output, '-C', parent, 'package']);
     return output;
 }
 
 describe('owning package production tools', () => {
+    it('uses fixed system archive tooling on supported platforms', () => {
+        expect(systemTarCommand('win32')).toBe(String.raw`C:\Windows\System32\tar.exe`);
+        expect(systemTarCommand('linux')).toBe('/usr/bin/tar');
+        expect(systemTarCommand()).toBe('/usr/bin/tar');
+    });
+
     it('normalizes only real relative ESM file and directory owners', () => {
         const root = fixture();
         fixNodeEsmRelativeImports(join(root, 'missing'));
