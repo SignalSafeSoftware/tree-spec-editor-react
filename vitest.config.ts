@@ -30,7 +30,7 @@ export default defineConfig({
         include: ["tests/**/*.test.ts"],
         coverage: {
             provider: "v8",
-            include: ["src/**", "docs/demo/image-dependencies.mjs"],
+            include: ["src/**", "docs/demo/image-dependencies.mjs", "docs/demo/generate-doc-images.mjs"],
             exclude: ["src/**/*.d.ts"],
             reporter: ["text", "lcov"],
             reportsDirectory: "coverage",
