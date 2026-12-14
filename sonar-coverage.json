@@ -1,0 +1,13 @@
+{
+    "reports": [
+        "coverage/lcov.info",
+        "coverage/config.lcov",
+        "coverage/sonar-policy.xml"
+    ],
+    "nonExecutable": {
+        "src/index.ts": "Static named/type re-export barrel with no authored executable implementation or expressions. Native V8 reports LF=0; owning modules and installed public exports are tested.",
+        "src/contextMenu/types.ts": "Only the CanvasContextMenuState discriminated type alias; no runtime statements or values. Native V8 reports LF=0.",
+        "src/hooks/types.ts": "Type-only imports, interfaces and type aliases for editor adapters and hook contracts; no executable implementation. Native V8 reports LF=0.",
+        "src/nodes/types.ts": "Only a type-only EditorNode import and PromptNodeData type alias; no runtime implementation. Native V8 reports LF=0."
+    }
+}

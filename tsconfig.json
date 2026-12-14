@@ -16,18 +16,6 @@
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "paths": {
-            "@signalsafe/tree-spec": [
-                "../tree-spec/src/index.ts"
-            ],
-            "@signalsafe/tree-spec/*": [
-                "../tree-spec/src/*"
-            ],
-            "@signalsafe/tree-spec-editor-core": [
-                "../tree-spec-editor-core/src/index.ts"
-            ],
-            "@signalsafe/tree-spec-editor-core/*": [
-                "../tree-spec-editor-core/src/*"
-            ],
             "react": [
                 "./node_modules/@types/react/index.d.ts"
             ],
