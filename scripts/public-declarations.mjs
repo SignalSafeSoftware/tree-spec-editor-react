@@ -42,7 +42,8 @@ export function packagePublicDeclarations(packageRoot) {
             const sourceMap = `${declaration}.map`;
             if (fs.existsSync(sourceMap)) fs.unlinkSync(sourceMap);
         }
-        return [...reachable].map(file => path.relative(root, file)).sort();
+        // Preserve the previous code-unit ordering in every locale.
+        return [...reachable].map(file => path.relative(root, file)).sort((left, right) => Number(left > right) - Number(left < right));
     } finally {
         fs.rmSync(temporary, { recursive: true, force: true });
     }

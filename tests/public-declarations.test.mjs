@@ -10,7 +10,9 @@ function fixture() {
     const root = mkdtempSync(join(tmpdir(), 'public declarations ')); roots.push(root);
     const files = {
         'package.json': JSON.stringify({ name: 'fixture', type: 'module', types: './dist/index.d.ts', exports: { '.': { types: './dist/index.d.ts' }, './secondary': { types: './dist/secondary.d.mts' } } }),
-        'dist/index.d.ts': '/// <reference path="./ambient.d.ts" />\nexport type { Public } from "./nested/public.js";\n',
+        'dist/index.d.ts': '/// <reference path="./ambient.d.ts" />\nexport type { Public } from "./nested/public.js";\nexport type { Upper } from "./Z-public.js";\nexport type { Lower } from "./a-public.js";\n',
+        'dist/Z-public.d.ts': 'export interface Upper { name: string }',
+        'dist/a-public.d.ts': 'export interface Lower { name: string }',
         'dist/index.d.ts.map': 'public declaration map',
         'dist/nested/public.d.ts': 'import type { External } from "external-types"; export interface Public { value: External }',
         'dist/ambient.d.ts': 'export {}; declare global { interface Window { fixtureValue: string } }',
@@ -29,10 +31,10 @@ function fixture() {
     return { root, files };
 }
 
-it('uses real compiler resolution for every entry, references and external types while preserving all public/runtime bytes', () => {
+it('orders mixed-case paths by code unit and resolves every entry/reference while preserving public/runtime bytes', () => {
     const { root, files } = fixture();
     const retained = packagePublicDeclarations(root);
-    expect(retained).toEqual(['dist/ambient.d.ts', 'dist/index.d.ts', 'dist/nested/public.d.ts', 'dist/secondary.d.mts']);
+    expect(retained).toEqual(['dist/Z-public.d.ts', 'dist/a-public.d.ts', 'dist/ambient.d.ts', 'dist/index.d.ts', 'dist/nested/public.d.ts', 'dist/secondary.d.mts']);
     for (const file of [...retained, 'dist/index.d.ts.map', 'dist/index.js', 'dist/nested/private.js', 'dist/resource.txt']) expect(readFileSync(join(root, file), 'utf8')).toBe(files[file]);
     for (const file of ['dist/private.d.ts', 'dist/private.d.ts.map', 'dist/nested/private.d.cts']) expect(existsSync(join(root, file))).toBe(false);
     expect(readFileSync(join(root, 'node_modules/external-types/index.d.ts'), 'utf8')).toBe(files['node_modules/external-types/index.d.ts']);
@@ -50,7 +52,7 @@ it('rejects an invalid public graph before deleting any declarations or resource
 it('supports a root types entry without an exports map and rejects undeclared public types', () => {
     const { root } = fixture();
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'fixture', type: 'module', types: './dist/index.d.ts' }));
-    expect(packagePublicDeclarations(root)).toEqual(['dist/ambient.d.ts', 'dist/index.d.ts', 'dist/nested/public.d.ts']);
+    expect(packagePublicDeclarations(root)).toEqual(['dist/Z-public.d.ts', 'dist/a-public.d.ts', 'dist/ambient.d.ts', 'dist/index.d.ts', 'dist/nested/public.d.ts']);
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'fixture', exports: { '.': { import: './dist/index.js' } } }));
     expect(() => packagePublicDeclarations(root)).toThrow('Every public entry must declare its types');
 });
