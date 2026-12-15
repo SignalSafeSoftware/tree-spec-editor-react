@@ -3,6 +3,7 @@
 - Replace the `reactflow` 11 peer with maintained `@xyflow/react` ^13.1.0. Hosts must migrate their peer and stylesheet imports; React 18 and 19 remain supported.
 - Use typed node/edge changesets, complete node/edge generic types, explicit color-mode forwarding and nullable programmatic viewport events without changing the public editor prop names or domain behavior.
 - Await asynchronous viewport transitions and retain save suppression until both completion and the existing settling window. Clean up request leases on effect replacement/unmount, handle rejected navigation promises, and avoid releasing another live request.
+- Package the complete compiler-resolved public declaration graph without changing public symbols, props or runtime JavaScript. Enforce exact optional types in every shipped declaration and actual public consumers on TypeScript 5.9/7 and React 18.0/19; retain negative checks for invalid unexported shipped declarations.
 - Enable full library checking in source and actual packed React 18/19 consumers, covering every shipped declaration. Preserve strict coverage, dependency, Sonar and OIDC checks.
 
 ## 0.3.9 — 2026-12-03

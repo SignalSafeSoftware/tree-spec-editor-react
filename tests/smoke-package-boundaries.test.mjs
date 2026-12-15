@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const command = vi.hoisted(() => vi.fn());
+vi.mock('../scripts/public-declarations.mjs', () => ({ packagePublicDeclarations: vi.fn() }));
 vi.mock('node:child_process', () => ({ execFileSync: command }));
 import { runSmokePackage } from '../scripts/smoke-package-lib.mjs';
 
@@ -48,7 +49,7 @@ beforeEach(() => {
             runtime = readFileSync(args[0], 'utf8');
         if (args[0]?.endsWith('typescript/bin/tsc'))
             declarations = readFileSync(
-                join(options.cwd, 'consumer.ts'),
+                join(options.cwd, 'consumer.tsx'),
                 'utf8',
             );
         return '';

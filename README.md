@@ -50,6 +50,9 @@ Version 0.4.0 changes the React Flow peer from `reactflow` 11 to the maintained 
 
 The editor's public prop names and host responsibilities are unchanged. Internally, change callbacks now consume the supported `NodeChangeset` / `EdgeChangeset` APIs, node and edge props use full element types, and explicit color hints use `forceColorMode`. Hosts that directly use React Flow must migrate their own callbacks and types according to the [official v13 migration guide](https://reactflow.dev/learn/troubleshooting/migrate-to-v13). Both React 18 and React 19 run the package behavior suite and strict packed-declaration checks; library checking remains enabled for every shipped declaration.
 
+The package ships the complete compiler-resolved public declaration graph, while keeping renderer implementation types internal to the source. Every shipped declaration is checked with `skipLibCheck: false` and `exactOptionalPropertyTypes: true`, using actual public Canvas JSX and all root exports on TypeScript 5.9/7 and React 18.0/19. Runtime React Flow remains a required peer. Direct use of its own types or JSX is a separate API: upstream React Flow 13.1.0 / system 1.0.2 currently has [known exact-optional declaration errors](https://github.com/xyflow/xyflow/issues/6038). The Canvas public API exposes no React Flow types.
+
+
 
 If you use `@signalsafe/tree-spec-editor` as the authoring shell, map `graph-editor-*` canvas hooks in host CSS — Bootstrap is optional and host-owned.
 

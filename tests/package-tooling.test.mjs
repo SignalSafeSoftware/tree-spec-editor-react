@@ -112,6 +112,7 @@ describe('owning package production tools', () => {
         const root = fixture();
         const scripts = resolve(import.meta.dirname, '../scripts');
         mkdirSync(join(root, 'scripts'));
+        cpSync(join(scripts, 'public-declarations.mjs'), join(root, 'scripts/public-declarations.mjs'));
         cpSync(join(scripts, 'smoke-package-lib.mjs'), join(root, 'scripts/smoke-package-lib.mjs'));
         writeFileSync(
             join(root, 'package.json'),

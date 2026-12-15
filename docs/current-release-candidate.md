@@ -10,6 +10,10 @@ No registry release, tag or publication is implied by this candidate. Caller int
 
 Viewport transitions await React Flow 13 promises and retain the existing minimum settling windows. Rejections preserve best-effort navigation behavior while releasing the request after the window; cleanup removes only its own lease and ignores late completion so overlapping requests retain suppression. Missing-node focus no longer leaves suppression stuck. These lifecycle cases have deferred success, rejection, unmount and overlap regressions.
 
+Public declaration packaging now uses the installed TypeScript compiler to resolve the complete graph from every declared public types entry after normal emission. Unreachable private implementation declarations/maps are omitted from the distribution; all source/internal declarations remain in source. Public declaration and runtime JavaScript bytes remain unchanged. The strict installed-consumer gate checks every actually shipped declaration, public JSX and all root symbols with exact optional types under TypeScript 5.9/7 and React 18.0/19. A bad unexported declaration deliberately included in the test package still fails that gate.
+
+The previous active 0.4.0 record (SHA256 `89d3d265283e255d9f6e50347b927562efc5712f37bd30d5b57dead788efcb5f`) is preserved exactly under `release-artifacts/candidates/v0.4.0-unpublished-before-public-declarations.json`; it describes an **unpublished, superseded candidate**, not a registry release. The old 0.3.9 historical seal is retained. Declaration packaging changes the normal archive hash. The active record remains fail-closed against the new archive until the replacement is independently qualified and its record is updated; publication additionally requires revised explicit approval for that exact archive. No old-hash approval transfers automatically.
+
 ## Historical 0.3.6 candidate
 
 The qualified React 18/19 hooks preserve synchronous history authority, batched undo/redo order and autosave identity boundaries. The coordinated dependency minimums match the reviewed learning-package integration.
