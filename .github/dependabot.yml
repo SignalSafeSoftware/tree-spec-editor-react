@@ -15,8 +15,9 @@ updates:
         - react-dom
         - '@types/react'
         - '@types/react-dom'
-        - react-test-renderer
-        - '@types/react-test-renderer'
+        - '@testing-library/react'
+        - '@testing-library/dom'
+        - jsdom
       vitest:
         patterns:
         - vitest

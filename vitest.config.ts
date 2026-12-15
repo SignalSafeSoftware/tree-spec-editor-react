@@ -7,7 +7,7 @@ const packageRoot = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
     oxc: { jsx: { runtime: "automatic", development: false } },
     resolve: {
-        dedupe: ["react", "react-dom", "react-test-renderer"],
+        dedupe: ["react", "react-dom"],
         alias: [
             {
                 find: "reactflow/dist/style.css",

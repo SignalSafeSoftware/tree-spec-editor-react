@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { act, render, type RenderResult } from '@testing-library/react';
 
 import { GRAPH_SELECTION_KIND } from '@signalsafe/tree-spec-editor-core';
 
@@ -16,9 +17,9 @@ function Harness({ options, latestRef }: { options: UseChoiceDragDropOptions; la
 
 async function mountHook(options: UseChoiceDragDropOptions) {
     const latest: LatestRef = { current: null };
-    let root: ReturnType<typeof TestRenderer.create> | null = null;
+    let root: RenderResult | null = null;
     await act(async () => {
-        root = TestRenderer.create(React.createElement(Harness, { options, latestRef: latest }));
+        root = render(React.createElement(Harness, { options, latestRef: latest }));
     });
     return {
         latest,

@@ -52,25 +52,9 @@ export function classNameContainsBootstrapToken(className: unknown): string | nu
     return null;
 }
 
-export function collectBootstrapViolations(node: {
-    props?: { className?: unknown; children?: unknown };
-    type?: unknown;
-    children?: unknown;
-}): string[] {
-    const violations: string[] = [];
-    const match = classNameContainsBootstrapToken(node.props?.className);
-    if (match) {
-        violations.push(String(match));
-    }
-    const childList = node.children ?? node.props?.children;
-    if (Array.isArray(childList)) {
-        for (const child of childList) {
-            if (child && typeof child === 'object') {
-                violations.push(...collectBootstrapViolations(child as typeof node));
-            }
-        }
-    } else if (childList && typeof childList === 'object') {
-        violations.push(...collectBootstrapViolations(childList as typeof node));
-    }
-    return violations;
+export function collectBootstrapViolations(container: ParentNode): string[] {
+    return Array.from(container.querySelectorAll('[class]')).flatMap(element => {
+        const match = classNameContainsBootstrapToken(element.getAttribute('class'));
+        return match ? [match] : [];
+    });
 }

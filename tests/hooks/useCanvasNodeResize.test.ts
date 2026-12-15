@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Node } from 'reactflow';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { act, render, type RenderResult } from '@testing-library/react';
 
 import { type EditorTree } from '@signalsafe/tree-spec-editor-core';
 
@@ -41,9 +42,9 @@ function createTree(): EditorTree {
 
 async function mountHook(options: UseCanvasNodeResizeOptions) {
     const latest: LatestRef = { current: null };
-    let root: ReturnType<typeof TestRenderer.create> | null = null;
+    let root: RenderResult | null = null;
     await act(async () => {
-        root = TestRenderer.create(React.createElement(Harness, { options, latestRef: latest }));
+        root = render(React.createElement(Harness, { options, latestRef: latest }));
     });
     return { latest, unmount: () => root?.unmount() };
 }

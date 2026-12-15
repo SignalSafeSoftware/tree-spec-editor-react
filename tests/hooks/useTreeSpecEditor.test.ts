@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, type RenderResult } from '@testing-library/react';
 
 import { useTreeSpecEditor } from '../../src/hooks/useTreeSpecEditor';
 import type {
@@ -53,16 +54,13 @@ async function mountHook(options: UseTreeSpecEditorOptions): Promise<{
     unmount: () => void;
 }> {
     const latest: LatestResultRef = { current: null };
-    let root: ReturnType<typeof TestRenderer.create> | null = null;
-    await act(async () => {
-        root = TestRenderer.create(React.createElement(Harness, { options, latestRef: latest }));
-    });
-    const liveRoot = root as unknown as ReturnType<typeof TestRenderer.create>;
+    const liveRoot = render(React.createElement(Harness, { options, latestRef: latest }));
+    await act(async () => {});
     return {
         latest,
         rerender: async (next) => {
             await act(async () => {
-                liveRoot.update(React.createElement(Harness, { options: next, latestRef: latest }));
+                liveRoot.rerender(React.createElement(Harness, { options: next, latestRef: latest }));
             });
         },
         unmount: () => { act(() => liveRoot.unmount()); },
@@ -1246,77 +1244,29 @@ describe('useTreeSpecEditor', () => {
     });
 
     describe('keyboard shortcuts and focus scrolling', () => {
-        type KeydownListener = (event: {
-            key: string;
-            ctrlKey?: boolean;
-            metaKey?: boolean;
-            shiftKey?: boolean;
-            target?: EventTarget | null;
-            preventDefault?: () => void;
-        }) => void;
-
-        class FakeHTMLElement {
-            tagName = '';
-            getAttribute(_name: string): string | null {
-                return null;
-            }
-        }
-
-        let originalHTMLElement: typeof HTMLElement | undefined;
-
-        beforeEach(() => {
-            originalHTMLElement = (globalThis as { HTMLElement?: typeof HTMLElement }).HTMLElement;
-            (globalThis as { HTMLElement?: typeof FakeHTMLElement }).HTMLElement = FakeHTMLElement;
-        });
-
-        afterEach(() => {
-            (globalThis as { HTMLElement?: typeof HTMLElement }).HTMLElement = originalHTMLElement;
-        });
-
         function installKeyboardHarness() {
-            const listeners: KeydownListener[] = [];
-            const addEventListener = vi.fn((type: string, handler: EventListenerOrEventListenerObject) => {
-                if (type === 'keydown' && typeof handler === 'function') {
-                    listeners.push(handler as KeydownListener);
-                }
-            });
-            const removeEventListener = vi.fn();
-            (globalThis as { addEventListener?: typeof addEventListener }).addEventListener = addEventListener;
-            (globalThis as { removeEventListener?: typeof removeEventListener }).removeEventListener = removeEventListener;
             return {
-                dispatchKey(options: {
-                    key: string;
-                    ctrlKey?: boolean;
-                    metaKey?: boolean;
-                    shiftKey?: boolean;
-                    target?: EventTarget | null;
-                }) {
-                    const preventDefault = vi.fn();
-                    for (const listener of listeners) {
-                        listener({
-                            key: options.key,
-                            ctrlKey: options.ctrlKey ?? false,
-                            metaKey: options.metaKey ?? false,
-                            shiftKey: options.shiftKey ?? false,
-                            target: options.target ?? null,
-                            preventDefault,
-                        });
+                dispatchKey(options: KeyboardEventInit & { key: string; target?: HTMLElement }) {
+                    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...options });
+                    const preventDefault = vi.spyOn(event, 'preventDefault');
+                    if (options.target) {
+                        document.body.append(options.target);
+                        options.target.dispatchEvent(event);
+                        options.target.remove();
+                    } else {
+                        window.dispatchEvent(event);
                     }
                     return { preventDefault };
                 },
-                addEventListener,
-                removeEventListener,
             };
         }
 
         it('scrolls the focused choice into view when document is available', async () => {
             const scrollIntoView = vi.fn();
-            const originalDocument = globalThis.document;
-            (globalThis as { document?: Document }).document = {
-                getElementById: vi.fn((id: string) =>
-                    id === 'choice-editor-n1-c1' ? ({ scrollIntoView } as HTMLElement) : null
-                ),
-            } as unknown as Document;
+            const control = document.createElement('button');
+            control.id = 'choice-editor-n1-c1';
+            control.scrollIntoView = scrollIntoView;
+            document.body.append(control);
 
             try {
                 const adapter = buildAdapter();
@@ -1327,7 +1277,7 @@ describe('useTreeSpecEditor', () => {
                 });
                 expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
             } finally {
-                (globalThis as { document?: Document }).document = originalDocument;
+                control.remove();
             }
         });
 
@@ -1463,14 +1413,13 @@ describe('useTreeSpecEditor', () => {
             const adapter = buildAdapter();
             const { latest } = await mountHook({ adapter, entityId: 'v1' });
 
-            const textTarget = Object.create(FakeHTMLElement.prototype) as FakeHTMLElement;
-            textTarget.tagName = 'INPUT';
+            const textTarget = document.createElement('input');
 
             await act(async () => {
                 keyboard.dispatchKey({
                     key: 'p',
                     ctrlKey: true,
-                    target: textTarget as unknown as EventTarget,
+                    target: textTarget,
                 });
             });
             expect(onPreview).not.toHaveBeenCalled();
@@ -1679,7 +1628,6 @@ describe('explicit readOnly and caught save errors', () => {
 describe('readOnly shortcut boundary', () => {
     it('blocks void Save and graph shortcuts, retains preview, and removes its listener', async () => {
         const listeners = new Set<EventListenerOrEventListenerObject>();
-        vi.stubGlobal('HTMLElement', class {});
         vi.stubGlobal(
             'addEventListener',
             (_type: string, listener: EventListenerOrEventListenerObject) => {
@@ -2133,37 +2081,33 @@ it('loads saved positions without relayout and preserves unrelated choices durin
     h.unmount();
 });
 
-it('leaves browser shortcuts alone inside a contenteditable element', async () => {
-    class EditableElement {
-        tagName = 'DIV';
-        getAttribute(name: string) {
-            return name === 'contenteditable' ? 'true' : null;
-        }
+it('keeps editor actions available when the host has no global keyboard event API', async () => {
+    vi.stubGlobal('addEventListener', undefined);
+    try {
+        const h = await mountHook({ adapter: buildAdapter(), entityId: 'v1' });
+        expect(h.latest.current?.tree?.nodes.n1?.prompt).toBe('Pick one');
+        await act(async () => h.latest.current?.actions.setSelection({ kind: GRAPH_SELECTION_KIND.NODE, id: 'n1' }));
+        await act(async () => h.latest.current?.actions.updateSelectedNode({ prompt: 'Changed' }));
+        expect(h.latest.current?.tree?.nodes.n1?.prompt).toBe('Changed');
+        h.unmount();
+    } finally {
+        vi.unstubAllGlobals();
     }
-    const listeners = new Set<EventListener>();
-    vi.stubGlobal('HTMLElement', EditableElement);
-    vi.stubGlobal('addEventListener', (_name: string, listener: EventListener) =>
-        listeners.add(listener),
-    );
-    vi.stubGlobal('removeEventListener', (_name: string, listener: EventListener) =>
-        listeners.delete(listener),
-    );
+});
+
+it('leaves browser shortcuts alone inside a contenteditable element', async () => {
+    const editable = document.createElement('div');
+    editable.setAttribute('contenteditable', 'true');
+    document.body.append(editable);
     const adapter = buildAdapter();
     try {
         const h = await mountHook({ adapter, entityId: 'v1' });
-        const event = new Event('keydown', { cancelable: true });
-        Object.defineProperties(event, {
-            key: { value: 's' },
-            ctrlKey: { value: true },
-            metaKey: { value: false },
-            shiftKey: { value: false },
-            target: { value: new EditableElement() },
-        });
-        act(() => listeners.forEach((listener) => listener(event)));
+        const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true });
+        act(() => editable.dispatchEvent(event));
         expect(event.defaultPrevented).toBe(false);
         expect(adapter.updateVersion).not.toHaveBeenCalled();
         h.unmount();
     } finally {
-        vi.unstubAllGlobals();
+        editable.remove();
     }
 });

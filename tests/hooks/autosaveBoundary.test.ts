@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { expect, it, vi } from 'vitest';
 import { AUTOSAVE_STATUS, type EditorTree } from '@signalsafe/tree-spec-editor-core';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { act, render, type RenderResult } from '@testing-library/react';
 import { useEditorAutosave } from '../../src/hooks/useEditorAutosave';
 
 it('safely expires a pending debounce when no save callback is currently available', async () => {
@@ -30,10 +31,10 @@ it('safely expires a pending debounce when no save callback is currently availab
         });
         return null;
     }
-    let renderer: ReturnType<typeof TestRenderer.create>;
+    let renderer: RenderResult;
     try {
         act(() => {
-            renderer = TestRenderer.create(React.createElement(Harness));
+            renderer = render(React.createElement(Harness));
         });
         await act(async () => {
             await vi.advanceTimersByTimeAsync(10);

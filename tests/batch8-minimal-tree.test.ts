@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
+import { getByAttributes } from './domQueries';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TreeSpecGraphEditor from '../src/TreeSpecGraphEditor';
 import type { EditorTree } from '@signalsafe/tree-spec-editor-core';
-import { TestRenderer, act } from './reactTestRenderer';
+import { act, render, type RenderResult } from '@testing-library/react';
 
 vi.mock('reactflow', () => ({
     default: ({ nodes }: { nodes: unknown[] }) =>
@@ -51,7 +53,7 @@ function minimalTree(): EditorTree {
 }
 
 describe('TreeSpecGraphEditor minimal tree smoke', () => {
-    let renderer: TestRenderer.ReactTestRenderer | null = null;
+    let renderer: RenderResult | null = null;
 
     afterEach(() => {
         renderer?.unmount();
@@ -60,7 +62,7 @@ describe('TreeSpecGraphEditor minimal tree smoke', () => {
 
     it('renders an empty prompt node and END without crashing', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: minimalTree(),
                     issues: [],
@@ -69,8 +71,8 @@ describe('TreeSpecGraphEditor minimal tree smoke', () => {
             );
         });
 
-        expect(renderer!.root.findByProps({ 'data-testid': 'reactflow' })).toBeTruthy();
-        expect(renderer!.root.findByProps({ 'data-testid': 'reactflow' }).props['data-node-count']).toBe(
+        expect(getByAttributes(renderer!.container, { 'data-testid': 'reactflow' })).toBeTruthy();
+        expect(getByAttributes(renderer!.container, { 'data-testid': 'reactflow' }).getAttribute('data-node-count')).toBe(
             '2',
         );
     });
@@ -78,7 +80,7 @@ describe('TreeSpecGraphEditor minimal tree smoke', () => {
     it('invokes selection callback when a node is selected from props', async () => {
         const onSelect = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: minimalTree(),
                     issues: [],
@@ -90,6 +92,6 @@ describe('TreeSpecGraphEditor minimal tree smoke', () => {
         });
 
         expect(onSelect).not.toHaveBeenCalled();
-        expect(renderer!.root.findByProps({ 'data-testid': 'reactflow' })).toBeTruthy();
+        expect(getByAttributes(renderer!.container, { 'data-testid': 'reactflow' })).toBeTruthy();
     });
 });

@@ -149,9 +149,15 @@ Pass `contextualZoom={false}` to disable automatic viewport fitting.
 
 ## Development
 
-Requires Node.js **>=22.12.0** (`engines.node`). CI runs checks, tests, and smoke on Node **22** and **24**; publish uses Node **24**. Node 20 is no longer supported (GitHub Actions Node 20 deprecation).
+Published runtime code requires Node.js **>=22.12.0** (`engines.node`). The development DOM harness requires Node **22.22.2+** or **24.15.0+**; use a current patch of either CI line. CI runs checks, tests, and smoke on Node **22** and **24**; publish uses Node **24**.
 
 Use the declared npm version and frozen lockfile. Builds and type checks resolve `@signalsafe/*` from installed packages so the standalone repository verifies the same declarations as consumers.
+
+React component and hook tests use React Testing Library with a real jsdom DOM.
+Interactions dispatch DOM events, rerenders retain component state, and cleanup
+unmounts every root. Console warnings still fail tests. React and React DOM,
+their types and the DOM test tools form one dependency update group; the package
+continues to accept React 18 and 19 as host-owned peers.
 
 ```bash
 npm ci --ignore-scripts --engine-strict

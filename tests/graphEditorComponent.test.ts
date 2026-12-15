@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
+import { getByAttributes, getAllByAttributes, getAllByTag, filterElements, getMatchingElement, hasDirectText } from './domQueries';
 import { useGraphEditorCanvas } from '../src/GraphEditorCanvasContext';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestRenderer, act } from './reactTestRenderer';
+import { act, render, fireEvent, type RenderResult } from '@testing-library/react';
 import TreeSpecGraphEditor from '../src/TreeSpecGraphEditor';
 import { END_NODE_ID, DEFAULT_GRAPH_NODE_WIDTH, GRAPH_SELECTION_KIND, type EditorTree, type GraphEditorIssue } from '@signalsafe/tree-spec-editor-core';
 import {
@@ -82,7 +84,7 @@ vi.mock('reactflow', () => {
                 ...(props.nodes ?? []).map((node: any) => {
                     const NodeType = props.nodeTypes?.[node.type];
                     return React.createElement(
-                        'button',
+                        'div',
                         {
                             key: `node-${node.id}`,
                             type: 'button',
@@ -223,7 +225,7 @@ async function flushMicrotasks() {
     });
 }
 
-let renderer: TestRenderer.ReactTestRenderer | null = null;
+let renderer: RenderResult | null = null;
 
 beforeEach(() => {
     reactFlowState.latestProps = null;
@@ -245,7 +247,7 @@ afterEach(() => {
 describe('TreeSpecGraphEditor', () => {
     it('renders node cards, END, badges, and selected edges', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues: createIssues(),
@@ -255,23 +257,23 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const root = renderer!.root;
-        expect(root.findByProps({ 'data-testid': 'provider' })).toBeTruthy();
-        expect(root.findByProps({ 'data-testid': 'reactflow' })).toBeTruthy();
-        expect(root.findByProps({ 'data-testid': 'minimap' })).toBeTruthy();
-        expect(root.findByProps({ 'data-testid': 'minimap' }).props['data-pannable']).toBe('true');
-        expect(root.findByProps({ title: '1 errors, 1 warnings, 0 info' })).toBeTruthy();
-        expect(root.findByProps({ title: '0 errors, 0 warnings, 1 info' })).toBeTruthy();
-        expect(root.findByProps({ 'data-testid': 'edge-t1' }).props['data-stroke-dasharray']).toBe('6 4');
-        expect(root.findByProps({ 'data-testid': 'edge-t2' }).props['data-selected']).toBe('true');
-        expect(root.findAll((node) => node.type === 'em' && node.children.includes('(empty prompt)'))).toHaveLength(1);
-        expect(root.findAll((node) => node.type === 'em' && node.children.includes('No choices'))).toHaveLength(1);
-        expect(root.findAll((node) => node.type === 'div' && node.children.includes('END')).length).toBeGreaterThan(0);
+        const root = renderer!.container;
+        expect(getByAttributes(root, { 'data-testid': 'provider' })).toBeTruthy();
+        expect(getByAttributes(root, { 'data-testid': 'reactflow' })).toBeTruthy();
+        expect(getByAttributes(root, { 'data-testid': 'minimap' })).toBeTruthy();
+        expect(getByAttributes(root, { 'data-testid': 'minimap' }).getAttribute('data-pannable')).toBe('true');
+        expect(getByAttributes(root, { title: '1 errors, 1 warnings, 0 info' })).toBeTruthy();
+        expect(getByAttributes(root, { title: '0 errors, 0 warnings, 1 info' })).toBeTruthy();
+        expect(getByAttributes(root, { 'data-testid': 'edge-t1' }).getAttribute('data-stroke-dasharray')).toBe('6 4');
+        expect(getByAttributes(root, { 'data-testid': 'edge-t2' }).getAttribute('data-selected')).toBe('true');
+        expect(filterElements(root, (node) => node.tagName.toLowerCase() === 'em' && hasDirectText(node, '(empty prompt)'))).toHaveLength(1);
+        expect(filterElements(root, (node) => node.tagName.toLowerCase() === 'em' && hasDirectText(node, 'No choices'))).toHaveLength(1);
+        expect(filterElements(root, (node) => node.tagName.toLowerCase() === 'div' && hasDirectText(node, 'END')).length).toBeGreaterThan(0);
     });
 
     it('applies default graph-editor canvas hooks when className is omitted', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -279,21 +281,21 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const canvasRoot = renderer!.root.find(
+        const canvasRoot = getMatchingElement(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes(CANVAS_CLASS),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.classList.contains(CANVAS_CLASS),
         );
-        const className = canvasRoot.props.className as string;
+        const className = canvasRoot.getAttribute('class') ?? '';
         expect(className).toContain(EDITOR_CANVAS_ROOT);
         expect(className).toContain(CANVAS_CLASS);
-        expect(collectBootstrapViolations(renderer!.root)).toEqual([]);
+        expect(collectBootstrapViolations(renderer!.container)).toEqual([]);
     });
 
     it('merges a host className with the canvas hook without Bootstrap classes', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -302,21 +304,21 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const canvasRoot = renderer!.root.find(
+        const canvasRoot = getMatchingElement(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes(CANVAS_CLASS),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.classList.contains(CANVAS_CLASS),
         );
-        const className = canvasRoot.props.className as string;
+        const className = canvasRoot.getAttribute('class') ?? '';
         expect(className).toContain(CANVAS_CLASS);
         expect(className).toContain('host-canvas-shell');
-        expect(collectBootstrapViolations(renderer!.root)).toEqual([]);
+        expect(collectBootstrapViolations(renderer!.container)).toEqual([]);
     });
 
     it('renders warning-only nodes with the warning border class', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues: [{ severity: 'warning', message: 'Needs review', node_id: 'start', choice_id: 'c2' }],
@@ -325,11 +327,11 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const warningCards = renderer!.root.findAll(
+        const warningCards = filterElements(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-canvas-node--border-warning')
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-canvas-node--border-warning')
         );
 
         expect(warningCards.length).toBeGreaterThan(0);
@@ -340,7 +342,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChoiceSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     onChange: vi.fn(),
@@ -351,34 +353,34 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const nodeCard = renderer!.root.findAll(
+        const nodeCard = filterElements(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-canvas-node') &&
-                node.props.className.includes('graph-editor-canvas__selected'),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-canvas-node') &&
+                node.className.includes('graph-editor-canvas__selected'),
         );
         expect(nodeCard).toHaveLength(0);
 
-        const focusedChoice = renderer!.root.findAll(
+        const focusedChoice = filterElements(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-canvas-choice-selected') &&
-                node.props.className.includes('graph-editor-canvas__selected'),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-canvas-choice-selected') &&
+                node.className.includes('graph-editor-canvas__selected'),
         );
         expect(focusedChoice).toHaveLength(1);
 
-        const choiceButtons = focusedChoice[0].findAllByType('button');
+        const choiceButtons = getAllByTag(focusedChoice[0], 'button');
         const selectButton = choiceButtons.find(
-            (btn: { props: { className?: string } }) =>
-                typeof btn.props.className === 'string' &&
-                btn.props.className.includes('graph-editor-choice-row-selectable'),
+            (btn) =>
+                typeof btn.className === 'string' &&
+                btn.className.includes('graph-editor-choice-row-selectable'),
         );
         expect(selectButton).toBeDefined();
 
         await act(async () => {
-            selectButton!.props.onClick({ stopPropagation: vi.fn() });
+            fireEvent.click(selectButton!, { stopPropagation: vi.fn() });
         });
         expect(onChoiceSelect).toHaveBeenCalledWith('start', 'c2');
     });
@@ -388,7 +390,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChoiceSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -399,11 +401,11 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const choiceButton = renderer!.root.findAll(
+        const choiceButton = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-choice-row-selectable'),
+                node.tagName.toLowerCase() === 'button' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-choice-row-selectable'),
         );
         expect(choiceButton.length).toBeGreaterThan(0);
 
@@ -412,7 +414,7 @@ describe('TreeSpecGraphEditor', () => {
             closest: (selector: string) => (selector === '.graph-editor-choice-row' ? choiceTarget : null),
         };
         await act(async () => {
-            choiceButton[0].props.onClick({ stopPropagation: vi.fn(), target: choiceTarget });
+            fireEvent.click(choiceButton[0]);
             reactFlowState.latestProps.onNodeClick?.({ target: choiceTarget }, { id: 'start' });
         });
 
@@ -447,7 +449,7 @@ describe('TreeSpecGraphEditor', () => {
             }));
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     issues: [
@@ -460,11 +462,11 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const root = renderer!.root;
-        expect(root.findByProps({ 'data-testid': 'node-start' }).props['data-selected']).toBe('true');
-        expect(root.findByProps({ 'data-testid': 'edge-edge-without-choice' }).props['data-stroke-dasharray']).toBe('');
-        expect(root.findAll((node) => node.type === 'em' && node.children.includes('No choices'))).toHaveLength(1);
-        expect(root.findByProps({ 'data-testid': 'edge-edge-without-choice' }).children.join('')).toContain(
+        const root = renderer!.container;
+        expect(getByAttributes(root, { 'data-testid': 'node-start' }).getAttribute('data-selected')).toBe('true');
+        expect(getByAttributes(root, { 'data-testid': 'edge-edge-without-choice' }).getAttribute('data-stroke-dasharray')).toBe('');
+        expect(filterElements(root, (node) => node.tagName.toLowerCase() === 'em' && hasDirectText(node, 'No choices'))).toHaveLength(1);
+        expect(getByAttributes(root, { 'data-testid': 'edge-edge-without-choice' }).textContent).toContain(
             'fallback-choice  →  END'
         );
     });
@@ -486,7 +488,7 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     onChange: vi.fn(),
@@ -497,21 +499,21 @@ describe('TreeSpecGraphEditor', () => {
         const startNode = reactFlowState.latestProps.nodes.find((n: { id: string }) => n.id === 'start');
         expect(startNode?.style?.width).toBe(DEFAULT_GRAPH_NODE_WIDTH);
 
-        const promptCards = renderer!.root.findAll(
+        const promptCards = filterElements(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-node-text-wrap') &&
-                node.children?.includes(longPrompt),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-node-text-wrap') &&
+                hasDirectText(node, longPrompt),
         );
         expect(promptCards).toHaveLength(1);
 
-        const card = renderer!.root.findAll(
+        const card = filterElements(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-canvas-node') &&
-                node.props.style?.width === '100%',
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-canvas-node') &&
+                node.style?.width === '100%',
         );
         expect(card.length).toBeGreaterThan(0);
     });
@@ -526,7 +528,7 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     onChange: vi.fn(),
@@ -534,12 +536,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const truncatedPrompt = renderer!.root.findAll(
+        const truncatedPrompt = filterElements(renderer!.container,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-node-text-truncate') &&
-                node.children?.includes(longPrompt),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-node-text-truncate') &&
+                hasDirectText(node, longPrompt),
         );
         expect(truncatedPrompt).toHaveLength(1);
     });
@@ -554,7 +556,7 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     onChange: vi.fn(),
@@ -569,7 +571,7 @@ describe('TreeSpecGraphEditor', () => {
 
     it('applies a highlight background class to the selected node card', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues: [],
@@ -579,12 +581,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const startBtn = renderer!.root.findByProps({ 'data-testid': 'node-review' });
-        const highlighted = startBtn.findAll(
+        const startBtn = getByAttributes(renderer!.container, { 'data-testid': 'node-review' });
+        const highlighted = filterElements(startBtn,
             (n) =>
-                n.type === 'div' &&
-                typeof n.props.className === 'string' &&
-                n.props.className.includes('graph-editor-canvas__selected'),
+                n.tagName.toLowerCase() === 'div' &&
+                typeof n.className === 'string' &&
+                n.className.includes('graph-editor-canvas__selected'),
         );
         expect(highlighted.length).toBeGreaterThan(0);
     });
@@ -601,7 +603,7 @@ describe('TreeSpecGraphEditor', () => {
             );
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues: createIssues(),
@@ -610,7 +612,7 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        expect(renderer!.root.findByProps({ 'data-testid': 'edge-t1' }).props['data-stroke-dasharray']).toBe('6 4');
+        expect(getByAttributes(renderer!.container, { 'data-testid': 'edge-t1' }).getAttribute('data-stroke-dasharray')).toBe('6 4');
     });
 
     it('supports node and edge selection callbacks and optional minimap hiding', async () => {
@@ -619,7 +621,7 @@ describe('TreeSpecGraphEditor', () => {
         issues.push({ message: 'No severity provided', node_id: 'start' } as GraphEditorIssue);
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues,
@@ -630,12 +632,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const root = renderer!.root;
-        expect(root.findAllByProps({ 'data-testid': 'minimap' })).toHaveLength(0);
+        const root = renderer!.container;
+        expect(getAllByAttributes(root, { 'data-testid': 'minimap' })).toHaveLength(0);
 
         await act(async () => {
-            root.findByProps({ 'data-testid': 'node-start' }).props.onClick();
-            root.findByProps({ 'data-testid': 'edge-t1' }).props.onClick();
+            fireEvent.click(getByAttributes(root, { 'data-testid': 'node-start' }));
+            fireEvent.click(getByAttributes(root, { 'data-testid': 'edge-t1' }));
         });
 
         expect(onSelect).toHaveBeenNthCalledWith(1, { kind: 'node', id: 'start' });
@@ -646,7 +648,7 @@ describe('TreeSpecGraphEditor', () => {
         const onSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -656,7 +658,7 @@ describe('TreeSpecGraphEditor', () => {
         });
 
         await act(async () => {
-            renderer!.root.findByProps({ 'data-testid': 'pane' }).props.onClick();
+            fireEvent.click(getByAttributes(renderer!.container, { 'data-testid': 'pane' }));
         });
 
         expect(onSelect).toHaveBeenCalledWith({ kind: null, id: null });
@@ -667,7 +669,7 @@ describe('TreeSpecGraphEditor', () => {
         reactFlowState.fitView.mockClear();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -691,7 +693,7 @@ describe('TreeSpecGraphEditor', () => {
         reactFlowState.fitView.mockClear();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -720,7 +722,7 @@ describe('TreeSpecGraphEditor', () => {
         });
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -738,7 +740,7 @@ describe('TreeSpecGraphEditor', () => {
         expect(reactFlowState.fitView).toHaveBeenCalledWith({ padding: 0.2, duration: 300 });
 
         await act(async () => {
-            renderer!.update(
+            renderer!.rerender(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -755,7 +757,7 @@ describe('TreeSpecGraphEditor', () => {
 
         reactFlowState.getNode.mockReturnValueOnce(null);
         await act(async () => {
-            renderer!.update(
+            renderer!.rerender(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -770,7 +772,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -816,7 +818,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -844,7 +846,7 @@ describe('TreeSpecGraphEditor', () => {
         const tree = createTree();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     onChange,
@@ -895,7 +897,7 @@ describe('TreeSpecGraphEditor', () => {
             );
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -990,7 +992,7 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     issues: [],
@@ -1019,7 +1021,7 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     issues: [],
@@ -1028,12 +1030,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const reviewBtn = renderer!.root.findByProps({ 'data-testid': 'node-review' });
-        const styled = reviewBtn.findAll(
+        const reviewBtn = getByAttributes(renderer!.container, { 'data-testid': 'node-review' });
+        const styled = filterElements(reviewBtn,
             (n) =>
-                n.type === 'div' &&
-                n.props.style?.backgroundColor === '#abcdef' &&
-                n.props.style?.color === '#123456',
+                n.tagName.toLowerCase() === 'div' &&
+                n.style?.backgroundColor === 'rgb(171, 205, 239)' &&
+                n.style?.color === 'rgb(18, 52, 86)',
         );
         expect(styled.length).toBeGreaterThan(0);
     });
@@ -1044,7 +1046,7 @@ describe('TreeSpecGraphEditor', () => {
         const onAutoLayout = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1066,7 +1068,7 @@ describe('TreeSpecGraphEditor', () => {
                 { id: 'start' },
             );
         });
-        expect(renderer!.root.findAllByProps({ role: 'menu' }).length).toBeGreaterThan(0);
+        expect(getAllByAttributes(renderer!.container, { role: 'menu' }).length).toBeGreaterThan(0);
 
         await act(async () => {
             reactFlowState.latestProps.onPaneContextMenu({
@@ -1075,14 +1077,14 @@ describe('TreeSpecGraphEditor', () => {
                 clientY: 50,
             });
         });
-        expect(renderer!.root.findAllByProps({ role: 'menu' }).length).toBeGreaterThan(0);
+        expect(getAllByAttributes(renderer!.container, { role: 'menu' }).length).toBeGreaterThan(0);
     });
 
     it('persists node resize dimensions through onChange', async () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1091,12 +1093,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const resizer = renderer!.root.findAllByProps({ 'data-testid': 'node-resizer' });
+        const resizer = getAllByAttributes(renderer!.container, { 'data-testid': 'node-resizer' });
         expect(resizer.length).toBeGreaterThan(0);
 
         onChange.mockClear();
         await act(async () => {
-            resizer[0].props.onClick();
+            fireEvent.click(resizer[0]);
         });
 
         expect(onChange).toHaveBeenCalledTimes(1);
@@ -1109,7 +1111,7 @@ describe('TreeSpecGraphEditor', () => {
         const onSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1146,7 +1148,7 @@ describe('TreeSpecGraphEditor', () => {
     it('falls back to onSelect when onChoiceSelect is not provided', async () => {
         const onSelect = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1156,16 +1158,16 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const choiceRow = renderer!.root.findAll(
+        const choiceRow = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-choice-row-selectable'),
+                node.tagName.toLowerCase() === 'button' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-choice-row-selectable'),
         );
         expect(choiceRow.length).toBeGreaterThan(0);
 
         await act(async () => {
-            choiceRow[0].props.onClick({ stopPropagation: vi.fn() });
+            fireEvent.click(choiceRow[0], { stopPropagation: vi.fn() });
         });
         expect(onSelect).toHaveBeenCalledWith({ kind: GRAPH_SELECTION_KIND.NODE, id: 'start' });
     });
@@ -1175,7 +1177,7 @@ describe('TreeSpecGraphEditor', () => {
         const onAutoLayout = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1193,12 +1195,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const duplicateItem = renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props.children === 'Duplicate node',
+        const duplicateItem = filterElements(renderer!.container,
+            (node) => node.tagName.toLowerCase() === 'button' && node.textContent === 'Duplicate node',
         );
         expect(duplicateItem).toHaveLength(1);
         await act(async () => {
-            duplicateItem[0].props.onClick();
+            fireEvent.click(duplicateItem[0]);
         });
         expect(onDuplicateNode).toHaveBeenCalledWith('start');
 
@@ -1209,36 +1211,19 @@ describe('TreeSpecGraphEditor', () => {
                 clientY: 50,
             });
         });
-        const layoutItem = renderer!.root.findAll(
-            (node) => node.type === 'button' && node.props.children === 'Auto layout',
+        const layoutItem = filterElements(renderer!.container,
+            (node) => node.tagName.toLowerCase() === 'button' && node.textContent === 'Auto layout',
         );
         await act(async () => {
-            layoutItem[0].props.onClick();
+            fireEvent.click(layoutItem[0]);
         });
         expect(onAutoLayout).toHaveBeenCalled();
     });
 
     it('closes the context menu on Escape and outside pointer down', async () => {
-        const listeners = new Map<string, Set<EventListener>>();
-        const originalDocument = globalThis.document;
-        const mockDocument = {
-            addEventListener(type: string, listener: EventListener) {
-                if (!listeners.has(type)) listeners.set(type, new Set());
-                listeners.get(type)!.add(listener);
-            },
-            removeEventListener(type: string, listener: EventListener) {
-                listeners.get(type)?.delete(listener);
-            },
-            dispatchEvent(event: Event) {
-                listeners.get(event.type)?.forEach((listener) => listener(event));
-                return true;
-            },
-        };
-        (globalThis as { document?: typeof mockDocument }).document = mockDocument;
-
         try {
             await act(async () => {
-                renderer = TestRenderer.create(
+                renderer = render(
                     React.createElement(TreeSpecGraphEditor, {
                         tree: createTree(),
                         onChange: vi.fn(),
@@ -1255,17 +1240,17 @@ describe('TreeSpecGraphEditor', () => {
                 );
             });
 
-            let menuItems = renderer!.root.findAll(
-                (node) => node.type === 'button' && node.props.children === 'Duplicate node',
+            let menuItems = filterElements(renderer!.container,
+                (node) => node.tagName.toLowerCase() === 'button' && node.textContent === 'Duplicate node',
             );
             expect(menuItems).toHaveLength(1);
 
             await act(async () => {
-                mockDocument.dispatchEvent({ type: 'keydown', key: 'Escape' } as KeyboardEvent);
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
             });
 
-            menuItems = renderer!.root.findAll(
-                (node) => node.type === 'button' && node.props.children === 'Duplicate node',
+            menuItems = filterElements(renderer!.container,
+                (node) => node.tagName.toLowerCase() === 'button' && node.textContent === 'Duplicate node',
             );
             expect(menuItems).toHaveLength(0);
 
@@ -1275,20 +1260,20 @@ describe('TreeSpecGraphEditor', () => {
                     { id: 'start' },
                 );
             });
-            menuItems = renderer!.root.findAll(
-                (node) => node.type === 'button' && node.props.children === 'Duplicate node',
+            menuItems = filterElements(renderer!.container,
+                (node) => node.tagName.toLowerCase() === 'button' && node.textContent === 'Duplicate node',
             );
             expect(menuItems).toHaveLength(1);
 
             await act(async () => {
-                mockDocument.dispatchEvent({ type: 'pointerdown' } as Event);
+                document.dispatchEvent(new Event('pointerdown'));
             });
-            menuItems = renderer!.root.findAll(
-                (node) => node.type === 'button' && node.props.children === 'Duplicate node',
+            menuItems = filterElements(renderer!.container,
+                (node) => node.tagName.toLowerCase() === 'button' && node.textContent === 'Duplicate node',
             );
             expect(menuItems).toHaveLength(0);
         } finally {
-            (globalThis as { document?: Document }).document = originalDocument;
+            renderer?.unmount();
         }
     });
 
@@ -1296,7 +1281,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1329,7 +1314,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1361,7 +1346,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1393,7 +1378,7 @@ describe('TreeSpecGraphEditor', () => {
     it('supports choice drag-and-drop reorder handlers', async () => {
         const onRepositionChoice = vi.fn();
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1403,11 +1388,11 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const dragHandle = renderer!.root.findAll(
+        const dragHandle = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                node.props['aria-label'] === 'Drag choice' &&
-                node.props.draggable,
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('aria-label') === 'Drag choice' &&
+                node.draggable,
         );
         expect(dragHandle.length).toBeGreaterThan(0);
 
@@ -1417,28 +1402,26 @@ describe('TreeSpecGraphEditor', () => {
             setData: vi.fn(),
         };
         await act(async () => {
-            dragHandle[0].props.onDragStart({
+            fireEvent.dragStart(dragHandle[0], {
                 stopPropagation: vi.fn(),
                 dataTransfer,
             });
         });
         expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', 'start::c1');
 
-        const choiceRows = renderer!.root.findAll(
+        const choiceRows = filterElements(renderer!.container,
             (node) =>
-                node.type === 'li' &&
-                typeof node.props.onDragOver === 'function' &&
-                typeof node.props.onDrop === 'function',
+                node.tagName.toLowerCase() === 'li',
         );
         expect(choiceRows.length).toBeGreaterThan(1);
 
         await act(async () => {
-            choiceRows[1].props.onDragOver({
+            fireEvent.dragOver(choiceRows[1], {
                 preventDefault: vi.fn(),
                 stopPropagation: vi.fn(),
                 dataTransfer,
             });
-            choiceRows[1].props.onDrop({
+            fireEvent.drop(choiceRows[1], {
                 preventDefault: vi.fn(),
                 stopPropagation: vi.fn(),
             });
@@ -1451,7 +1434,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1482,7 +1465,7 @@ describe('TreeSpecGraphEditor', () => {
         const onSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1516,7 +1499,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChoiceSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1526,16 +1509,16 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const choiceButton = renderer!.root.findAll(
+        const choiceButton = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-choice-row-selectable'),
+                node.tagName.toLowerCase() === 'button' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-choice-row-selectable'),
         );
         expect(choiceButton.length).toBeGreaterThan(0);
 
         await act(async () => {
-            choiceButton[0].props.onKeyDown({
+            fireEvent.keyDown(choiceButton[0], {
                 key: 'Enter',
                 preventDefault: vi.fn(),
                 stopPropagation: vi.fn(),
@@ -1548,7 +1531,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChoiceSelect = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1557,36 +1540,30 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const dragHandle = renderer!.root.findAll(
+        const dragHandle = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes(CHOICE_DRAG_HANDLE_CLASS),
+                node.tagName.toLowerCase() === 'button' &&
+                typeof node.className === 'string' &&
+                node.className.includes(CHOICE_DRAG_HANDLE_CLASS),
         );
         expect(dragHandle.length).toBeGreaterThan(0);
 
-        const dragTarget = {
-            closest: (selector: string) => (selector === '.graph-editor-choice-drag-handle' ? dragTarget : null),
-        };
-        const choiceButton = renderer!.root.findAll(
+        const choiceButton = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes('graph-editor-choice-row-selectable'),
+                node.tagName.toLowerCase() === 'button' &&
+                typeof node.className === 'string' &&
+                node.className.includes('graph-editor-choice-row-selectable'),
         );
 
         await act(async () => {
-            choiceButton[0].props.onClick({
-                stopPropagation: vi.fn(),
-                target: dragTarget,
-            });
+            fireEvent.click(dragHandle[0]);
         });
         expect(onChoiceSelect).not.toHaveBeenCalled();
     });
 
     it('highlights the END node when it is selected', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1595,19 +1572,19 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const endBtn = renderer!.root.findByProps({ 'data-testid': `node-${END_NODE_ID}` });
-        const highlighted = endBtn.findAll(
+        const endBtn = getByAttributes(renderer!.container, { 'data-testid': `node-${END_NODE_ID}` });
+        const highlighted = filterElements(endBtn,
             (node) =>
-                node.type === 'div' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes(CANVAS_NODE_SELECTED_CLASS),
+                node.tagName.toLowerCase() === 'div' &&
+                typeof node.className === 'string' &&
+                node.className.includes(CANVAS_NODE_SELECTED_CLASS),
         );
         expect(highlighted.length).toBeGreaterThan(0);
     });
 
     it('returns no context menu items for the END node', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1624,7 +1601,7 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        expect(renderer!.root.findAllByProps({ role: 'menu' })).toHaveLength(0);
+        expect(getAllByAttributes(renderer!.container, { role: 'menu' })).toHaveLength(0);
     });
 
     it('does not render a resizer for locked nodes', async () => {
@@ -1642,7 +1619,7 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     onChange,
@@ -1651,7 +1628,7 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        expect(renderer!.root.findAllByProps({ 'data-testid': 'node-resizer' })).toHaveLength(0);
+        expect(getAllByAttributes(renderer!.container, { 'data-testid': 'node-resizer' })).toHaveLength(0);
         expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -1663,7 +1640,7 @@ describe('TreeSpecGraphEditor', () => {
         });
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1683,7 +1660,7 @@ describe('TreeSpecGraphEditor', () => {
         });
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1703,7 +1680,7 @@ describe('TreeSpecGraphEditor', () => {
         const onRepositionChoice = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange: vi.fn(),
@@ -1713,11 +1690,11 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const dragHandle = renderer!.root.findAll(
+        const dragHandle = filterElements(renderer!.container,
             (node) =>
-                node.type === 'button' &&
-                node.props['aria-label'] === 'Drag choice' &&
-                node.props.draggable,
+                node.tagName.toLowerCase() === 'button' &&
+                node.getAttribute('aria-label') === 'Drag choice' &&
+                node.draggable,
         );
         const dataTransfer = {
             effectAllowed: 'move',
@@ -1726,37 +1703,37 @@ describe('TreeSpecGraphEditor', () => {
         };
 
         await act(async () => {
-            dragHandle[0].props.onDragStart({
+            fireEvent.dragStart(dragHandle[0], {
                 stopPropagation: vi.fn(),
                 dataTransfer,
             });
         });
 
-        const startNodeBtn = renderer!.root.findByProps({ 'data-testid': 'node-start' });
-        const choiceList = startNodeBtn.findAll(
-            (node) => node.type === 'ul' && node.props['aria-label'] === 'Node choices',
+        const startNodeBtn = getByAttributes(renderer!.container, { 'data-testid': 'node-start' });
+        const choiceList = filterElements(startNodeBtn,
+            (node) => node.tagName.toLowerCase() === 'ul' && node.getAttribute('aria-label') === 'Node choices',
         );
         expect(choiceList).toHaveLength(1);
 
         await act(async () => {
-            choiceList[0].props.onDragOver({
+            fireEvent.dragOver(choiceList[0], {
                 preventDefault: vi.fn(),
                 stopPropagation: vi.fn(),
                 dataTransfer,
             });
         });
 
-        const appendZone = renderer!.root.findAll(
+        const appendZone = filterElements(renderer!.container,
             (node) =>
-                node.type === 'li' &&
-                typeof node.props.className === 'string' &&
-                node.props.className.includes(CHOICE_DROP_APPEND_CLASS) &&
-                node.props.className.includes(CHOICE_DROP_TARGET_CLASS),
+                node.tagName.toLowerCase() === 'li' &&
+                typeof node.className === 'string' &&
+                node.className.includes(CHOICE_DROP_APPEND_CLASS) &&
+                node.className.includes(CHOICE_DROP_TARGET_CLASS),
         );
         expect(appendZone).toHaveLength(1);
 
         await act(async () => {
-            choiceList[0].props.onDrop({
+            fireEvent.drop(choiceList[0], {
                 preventDefault: vi.fn(),
                 stopPropagation: vi.fn(),
             });
@@ -1769,7 +1746,7 @@ describe('TreeSpecGraphEditor', () => {
         const onChange = vi.fn();
 
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     onChange,
@@ -1795,7 +1772,7 @@ describe('TreeSpecGraphEditor', () => {
 
     it('does not emit Bootstrap CSS class tokens in rendered canvas markup', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues: createIssues(),
@@ -1806,12 +1783,12 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        expect(collectBootstrapViolations(renderer!.root)).toEqual([]);
+        expect(collectBootstrapViolations(renderer!.container)).toEqual([]);
     });
 
     it('uses graph-editor badge and list hooks on canvas nodes', async () => {
         await act(async () => {
-            renderer = TestRenderer.create(
+            renderer = render(
                 React.createElement(TreeSpecGraphEditor, {
                     tree: createTree(),
                     issues: createIssues(),
@@ -1820,19 +1797,19 @@ describe('TreeSpecGraphEditor', () => {
             );
         });
 
-        const root = renderer!.root;
+        const root = renderer!.container;
         expect(
-            root.findAll(
+            filterElements(root,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-badge--danger'),
+                    typeof node.className === 'string' &&
+                    node.className.includes('graph-editor-badge--danger'),
             ).length,
         ).toBeGreaterThan(0);
         expect(
-            root.findAll(
+            filterElements(root,
                 (node) =>
-                    typeof node.props.className === 'string' &&
-                    node.props.className.includes('graph-editor-list'),
+                    typeof node.className === 'string' &&
+                    node.className.includes('graph-editor-list'),
             ).length,
         ).toBeGreaterThan(0);
     });
@@ -1842,7 +1819,7 @@ it('forwards canvas toolbar capabilities and safely omits host callbacks', async
     const onDuplicateNode = vi.fn();
     const onDeleteNode = vi.fn();
     await act(async () => {
-        renderer = TestRenderer.create(
+        renderer = render(
             React.createElement(TreeSpecGraphEditor, {
                 tree: createTree(),
                 onChange: vi.fn(),
@@ -1852,12 +1829,12 @@ it('forwards canvas toolbar capabilities and safely omits host callbacks', async
             }),
         );
     });
-    renderer!.root.findByProps({ 'aria-label': 'Duplicate node' }).props.onClick();
-    renderer!.root.findByProps({ 'aria-label': 'Delete node' }).props.onClick();
+    fireEvent.click(getByAttributes(renderer!.container, { 'aria-label': 'Duplicate node' }));
+    fireEvent.click(getByAttributes(renderer!.container, { 'aria-label': 'Delete node' }));
     expect(onDuplicateNode).toHaveBeenCalledExactlyOnceWith('start');
     expect(onDeleteNode).toHaveBeenCalledExactlyOnceWith('start');
     await act(async () =>
-        renderer!.update(
+        renderer!.rerender(
             React.createElement(TreeSpecGraphEditor, {
                 tree: createTree(),
                 onChange: vi.fn(),
@@ -1866,8 +1843,8 @@ it('forwards canvas toolbar capabilities and safely omits host callbacks', async
         ),
     );
     expect(() => {
-        renderer!.root.findByProps({ 'aria-label': 'Duplicate node' }).props.onClick();
-        renderer!.root.findByProps({ 'aria-label': 'Delete node' }).props.onClick();
+        fireEvent.click(getByAttributes(renderer!.container, { 'aria-label': 'Duplicate node' }));
+        fireEvent.click(getByAttributes(renderer!.container, { 'aria-label': 'Delete node' }));
     }).not.toThrow();
 });
 
@@ -1875,7 +1852,7 @@ it('keeps resize-local geometry while incoming graph state is deferred and ignor
     const onChange = vi.fn();
     const tree = createTree();
     await act(async () => {
-        renderer = TestRenderer.create(
+        renderer = render(
             React.createElement(TreeSpecGraphEditor, {
                 tree,
                 onChange,
@@ -1885,14 +1862,14 @@ it('keeps resize-local geometry while incoming graph state is deferred and ignor
     });
     onChange.mockClear();
     await act(async () =>
-        renderer!.root.findAllByProps({ 'data-testid': 'node-resizer' })[0]!.props.onPointerDown(),
+        fireEvent.pointerDown(getAllByAttributes(renderer!.container, { 'data-testid': 'node-resizer' })[0]!),
     );
     const changed = {
         ...tree,
         nodes: { ...tree.nodes, start: { ...tree.nodes.start, prompt: 'Incoming revision' } },
     };
     await act(async () =>
-        renderer!.update(
+        renderer!.rerender(
             React.createElement(TreeSpecGraphEditor, {
                 tree: changed,
                 onChange,
@@ -1910,7 +1887,7 @@ it('keeps resize-local geometry while incoming graph state is deferred and ignor
 it('rejects touch drops without coordinates and without a valid source choice', async () => {
     const onChange = vi.fn();
     await act(async () => {
-        renderer = TestRenderer.create(
+        renderer = render(
             React.createElement(TreeSpecGraphEditor, { tree: createTree(), onChange }),
         );
     });
@@ -1930,7 +1907,7 @@ it('retains locked node positions and existing metadata if the END canvas node i
     graph.nodes.start.render_hints = { editor: { locked: true, height: 180 } };
     const onChange = vi.fn();
     await act(async () => {
-        renderer = TestRenderer.create(
+        renderer = render(
             React.createElement(TreeSpecGraphEditor, { tree: graph, onChange }),
         );
     });
@@ -1953,7 +1930,7 @@ it('suppresses viewport persistence until initial canvas geometry settles', asyn
     vi.useFakeTimers();
     const onChange = vi.fn();
     await act(async () => {
-        renderer = TestRenderer.create(
+        renderer = render(
             React.createElement(TreeSpecGraphEditor, { tree: createTree(), onChange }),
         );
     });
@@ -1968,14 +1945,14 @@ it('suppresses viewport persistence until initial canvas geometry settles', asyn
 
 it('supports host-rendered Markdown display and a choice-free automatic source handle', async()=>{
  const tree=createTree();tree.nodes.review.type='node';tree.nodes.review.next='start';
- await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree,onChange:vi.fn(),renderNodeDisplay:node=>React.createElement('strong',{'data-display':node.id},node.prompt)}));});
- expect(renderer!.root.findAllByProps({'data-display':'start'})).toHaveLength(1);
- expect(renderer!.root.findAllByProps({id:'automatic'}).length).toBeGreaterThan(0);
+ await act(async()=>{renderer=render(React.createElement(TreeSpecGraphEditor,{tree,onChange:vi.fn(),renderNodeDisplay:node=>React.createElement('strong',{'data-display':node.id},node.prompt)}));});
+ expect(getAllByAttributes(renderer!.container, {'data-display':'start'})).toHaveLength(1);
+ expect(getAllByAttributes(renderer!.container, {'data-testid':'handle-source-automatic'}).length).toBeGreaterThan(0);
 });
 
 it('selects a linked choice from an edge and falls back for unlinked edges', async () => {
     const onChoiceSelect = vi.fn(), onSelect = vi.fn();
-    await act(async () => { renderer = TestRenderer.create(React.createElement(TreeSpecGraphEditor, {tree:createTree(),onChange:vi.fn(),onSelect,onChoiceSelect,focusNodeId:'start',focusChoiceId:'c1',selected:{kind:'node',id:'start'}})); });
+    await act(async () => { renderer = render(React.createElement(TreeSpecGraphEditor, {tree:createTree(),onChange:vi.fn(),onSelect,onChoiceSelect,focusNodeId:'start',focusChoiceId:'c1',selected:{kind:'node',id:'start'}})); });
     await act(async () => reactFlowState.latestProps.onEdgeClick({}, {id:'t1',source:'start',sourceHandle:'choice:c1'}));
     expect(onChoiceSelect).toHaveBeenCalledWith('start','c1');
     expect(onSelect).not.toHaveBeenCalled();
@@ -1992,7 +1969,7 @@ it.each([true,false])('forwards destination selection through the canvas context
     const onSelect=vi.fn();
     let selectNode: ((id:string)=>void) | undefined;
     function Probe(){selectNode=useGraphEditorCanvas().onSelectNode;return null;}
-    await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),renderNodeDisplay:()=>React.createElement(Probe),...(hasCallback?{onSelect}:{})}));});
+    await act(async()=>{renderer=render(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),renderNodeDisplay:()=>React.createElement(Probe),...(hasCallback?{onSelect}:{})}));});
     expect(selectNode).toBeTypeOf('function');
     await act(async()=>selectNode?.('END'));
     expect(onSelect).toHaveBeenCalledTimes(hasCallback?1:0);
@@ -2003,12 +1980,12 @@ it('uses host node navigation for destination links when supplied',async()=>{
     const onSelect=vi.fn(),onNodeNavigate=vi.fn();
     let navigate: ((id:string)=>void) | undefined;
     function Probe(){navigate=useGraphEditorCanvas().onSelectNode;return null;}
-    await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),onSelect,onNodeNavigate,renderNodeDisplay:()=>React.createElement(Probe)}));});
+    await act(async()=>{renderer=render(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),onSelect,onNodeNavigate,renderNodeDisplay:()=>React.createElement(Probe)}));});
     await act(async()=>navigate?.('END'));
     expect(onNodeNavigate).toHaveBeenCalledWith('END');
     expect(onSelect).not.toHaveBeenCalled();
 });
 it('colors node choice badges from host-authored classifications',async()=>{
-    await act(async()=>{renderer=TestRenderer.create(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),getChoiceOutcome:()=> 'safe'}));});
+    await act(async()=>{renderer=render(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),getChoiceOutcome:()=> 'safe'}));});
     expect(reactFlowState.latestProps.nodes.find((node:{id:string})=>node.id==='start').data.outcomesByChoice.c1).toBe('safe');
 });
