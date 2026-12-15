@@ -222,13 +222,27 @@ it('empty and read-only choice lists never accept a drag without the editable ca
     act(() => {
         renderer = render(React.createElement(PromptNodeChoicesList, props));
     });
-    const event = {
-        preventDefault: vi.fn(),
-        stopPropagation: vi.fn(),
-        dataTransfer: { dropEffect: '' },
-    };
-    fireEvent.dragOver(getByTag(renderer!.container, 'ul'), event);
-    fireEvent.drop(getByTag(renderer!.container, 'ul'), event);
+    function expectDragEventsUnconsumed() {
+        const list = getByTag(renderer!.container, 'ul');
+        for (const create of [createEvent.dragOver, createEvent.drop]) {
+            const event = create(list, {
+                bubbles: true,
+                cancelable: true,
+                dataTransfer: { dropEffect: '' },
+            });
+            const preventDefault = vi.spyOn(event, 'preventDefault');
+            const stopPropagation = vi.spyOn(event, 'stopPropagation');
+            const receivedByParent = vi.fn();
+            renderer!.container.addEventListener(event.type, receivedByParent, { once: true });
+            fireEvent(list, event);
+            expect(event.cancelable).toBe(true);
+            expect(event.defaultPrevented).toBe(false);
+            expect(preventDefault).not.toHaveBeenCalled();
+            expect(stopPropagation).not.toHaveBeenCalled();
+            expect(receivedByParent).toHaveBeenCalledOnce();
+        }
+    }
+    expectDragEventsUnconsumed();
     act(() =>
         renderer!.rerender(
             React.createElement(PromptNodeChoicesList, {
@@ -238,9 +252,7 @@ it('empty and read-only choice lists never accept a drag without the editable ca
             }),
         ),
     );
-    fireEvent.dragOver(getByTag(renderer!.container, 'ul'), event);
-    fireEvent.drop(getByTag(renderer!.container, 'ul'), event);
-    expect(event.preventDefault).not.toHaveBeenCalled();
+    expectDragEventsUnconsumed();
     expect(onChoiceDragOver).not.toHaveBeenCalled();
     expect(onChoiceDrop).not.toHaveBeenCalled();
 });
