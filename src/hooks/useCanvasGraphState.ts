@@ -7,8 +7,8 @@ import {
     type Node,
     type OnEdgesChange,
     type OnNodesChange,
-    type Viewport,
-} from 'reactflow';
+    type OnMove,
+} from '@xyflow/react';
 
 import {
     END_NODE_ID,
@@ -21,8 +21,6 @@ import {
     type EditorNode,
     type EditorTree,
     type GraphEditorIssue,
-    type ReactFlowEdgeChange,
-    type ReactFlowNodeChange,
 } from '@signalsafe/tree-spec-editor-core';
 
 import { buildEdgesFromTransitions, buildTransitionsFromEdges } from '../canvas/edgeBuilders.js';
@@ -49,7 +47,7 @@ export type UseCanvasGraphStateResult = {
     onEdgesChangeWrapped: OnEdgesChange;
     onNodeDragStart: () => void;
     onNodeDragStop: () => void;
-    onMoveEnd: (event: MouseEvent | TouchEvent, viewport: Viewport) => void;
+    onMoveEnd: OnMove;
     setNodes: (value: Node[] | ((nodes: Node[]) => Node[])) => void;
 };
 
@@ -183,8 +181,8 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
         commit(nodes, edges);
     }, [nodes, edges, commit]);
 
-    const onMoveEnd = useCallback(
-        (_event: MouseEvent | TouchEvent, viewport: Viewport) => {
+    const onMoveEnd = useCallback<OnMove>(
+        (_event, viewport) => {
             if (suppressViewportSaveRef.current) return;
             onChange(patchGraphEditorMeta(tree, { viewport }));
         },
@@ -193,9 +191,9 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
 
     const onNodesChangeWrapped = useCallback<OnNodesChange>(
         (changes) => {
-            const shouldCommit = changes.some((c: ReactFlowNodeChange) => {
-                if (c?.type === 'select' || c?.type === 'dimensions') return false;
-                if (c?.type === 'position' && c?.dragging) return false;
+            const shouldCommit = changes.toArray().some((c) => {
+                if (c.type === 'select' || c.type === 'dimensions') return false;
+                if (c.type === 'position' && c.dragging) return false;
                 return true;
             });
             if (shouldCommit) pendingCommitRef.current = true;
@@ -206,7 +204,7 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
 
     const onEdgesChangeWrapped = useCallback<OnEdgesChange>(
         (changes) => {
-            const shouldCommit = changes.some((c: ReactFlowEdgeChange) => c?.type !== 'select');
+            const shouldCommit = changes.toArray().some((c) => c.type !== 'select');
             if (shouldCommit) pendingCommitRef.current = true;
             onEdgesChange(changes);
         },

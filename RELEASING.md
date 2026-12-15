@@ -43,7 +43,7 @@ The following records describe earlier release preparation; their version pins a
 
 Standalone repository: [SignalSafeSoftware/tree-spec-editor-react](https://github.com/SignalSafeSoftware/tree-spec-editor-react).
 
-**Depends on:** `@signalsafe/tree-spec`, `@signalsafe/tree-spec-editor-core`. **Peer deps:** `react`, `react-dom`, `reactflow`.
+**Depends on:** `@signalsafe/tree-spec`, `@signalsafe/tree-spec-editor-core`. **Peer deps:** `react` and `react-dom` 18/19, `@xyflow/react` ^13.1.0. Candidate 0.4.0 is unpublished; migrate the host-owned stylesheet to `@xyflow/react/style.css`.
 
 **Release note (0.2.0):** Publish this package **before** `@signalsafe/tree-spec-editor@0.3.0`, which depends on `^0.2.0` of this canvas package. See [docs/UI_KIT_AGNOSTIC_CANVAS.md](./docs/UI_KIT_AGNOSTIC_CANVAS.md).
 

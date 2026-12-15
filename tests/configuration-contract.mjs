@@ -7,7 +7,7 @@ test('the package configuration instruments all authored tools and examples with
     assert.deepEqual(config.oxc, { jsx: { runtime: 'automatic', development: false } });
     assert.deepEqual(config.resolve.dedupe, ['react', 'react-dom']);
     const [style, root, subpath] = config.resolve.alias;
-    assert.equal(style.find, 'reactflow/dist/style.css');
+    assert.equal(style.find, '@xyflow/react/style.css');
     assert.equal(style.replacement, resolve(import.meta.dirname, 'support/empty-module.ts'));
     assert.equal(root.find, '@signalsafe/tree-spec-editor-react');
     assert.equal(root.replacement, resolve(import.meta.dirname, '../src/index.ts'));

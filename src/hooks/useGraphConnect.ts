@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
-import type { Connection, Edge } from 'reactflow';
-import { useReactFlow } from 'reactflow';
+import type { Connection, Edge, IsValidConnection } from '@xyflow/react';
+import { useReactFlow } from '@xyflow/react';
 
 import {
     GRAPH_SELECTION_KIND,
@@ -30,7 +30,7 @@ export type UseGraphConnectResult = {
     onConnectEnd: (event: MouseEvent | TouchEvent) => void;
     onReconnect: (oldEdge: Edge, newConnection: Connection) => void;
     onEdgesDelete: (deleted: Edge[]) => void;
-    isValidConnection: (conn: Connection) => boolean;
+    isValidConnection: IsValidConnection;
 };
 
 export function useGraphConnect(options: UseGraphConnectOptions): UseGraphConnectResult {
@@ -98,8 +98,8 @@ export function useGraphConnect(options: UseGraphConnectOptions): UseGraphConnec
         [onChange, onSelect, readOnly, rf, treeRef],
     );
 
-    const isValidConnection = useCallback(
-        (conn: Connection) => isValidEditorConnection(treeRef.current, conn),
+    const isValidConnection = useCallback<IsValidConnection>(
+        (conn) => isValidEditorConnection(treeRef.current, conn),
         [treeRef],
     );
 

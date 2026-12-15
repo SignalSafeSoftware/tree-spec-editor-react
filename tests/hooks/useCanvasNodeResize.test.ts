@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Node } from 'reactflow';
+import type { Node } from '@xyflow/react';
 import { act, render, type RenderResult } from '@testing-library/react';
 
 import { type EditorTree } from '@signalsafe/tree-spec-editor-core';

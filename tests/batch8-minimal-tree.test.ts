@@ -6,8 +6,8 @@ import TreeSpecGraphEditor from '../src/TreeSpecGraphEditor';
 import type { EditorTree } from '@signalsafe/tree-spec-editor-core';
 import { act, render, type RenderResult } from '@testing-library/react';
 
-vi.mock('reactflow', () => ({
-    default: ({ nodes }: { nodes: unknown[] }) =>
+vi.mock('@xyflow/react', () => ({
+    ReactFlow: ({ nodes }: { nodes: unknown[] }) =>
         React.createElement('div', {
             'data-testid': 'reactflow',
             'data-node-count': String(nodes?.length ?? 0),

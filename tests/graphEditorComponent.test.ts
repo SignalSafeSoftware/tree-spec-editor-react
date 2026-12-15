@@ -5,6 +5,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, fireEvent, type RenderResult } from '@testing-library/react';
 import TreeSpecGraphEditor from '../src/TreeSpecGraphEditor';
+import { NodeChangeset, EdgeChangeset } from '@xyflow/react';
 import { END_NODE_ID, DEFAULT_GRAPH_NODE_WIDTH, GRAPH_SELECTION_KIND, type EditorTree, type GraphEditorIssue } from '@signalsafe/tree-spec-editor-core';
 import {
     CANVAS_CLASS,
@@ -28,47 +29,8 @@ const reactFlowState = {
     initialEdgesTransform: null as null | ((edges: any[]) => any[]),
 };
 
-function applyNodeChanges(nodes: any[], changes: any[]) {
-    let next = [...nodes];
-    for (const change of changes) {
-        if (change?.type === 'remove') {
-            next = next.filter((node) => node.id !== change.id);
-            continue;
-        }
-        if (change?.type === 'position') {
-            next = next.map((node) =>
-                node.id === change.id && change.position
-                    ? { ...node, position: change.position }
-                    : node
-            );
-            continue;
-        }
-        if (change?.type === 'select') {
-            next = next.map((node) =>
-                node.id === change.id ? { ...node, selected: Boolean(change.selected) } : node
-            );
-        }
-    }
-    return next;
-}
-
-function applyEdgeChanges(edges: any[], changes: any[]) {
-    let next = [...edges];
-    for (const change of changes) {
-        if (change?.type === 'remove') {
-            next = next.filter((edge) => edge.id !== change.id);
-            continue;
-        }
-        if (change?.type === 'select') {
-            next = next.map((edge) =>
-                edge.id === change.id ? { ...edge, selected: Boolean(change.selected) } : edge
-            );
-        }
-    }
-    return next;
-}
-
-vi.mock('reactflow', () => {
+vi.mock('@xyflow/react', async (importOriginal) => {
+    const { NodeChangeset, EdgeChangeset } = await importOriginal<typeof import('@xyflow/react')>();
     function MockReactFlow(props: any) {
         reactFlowState.latestProps = props;
         return React.createElement(
@@ -116,7 +78,9 @@ vi.mock('reactflow', () => {
     }
 
     return {
-        default: MockReactFlow,
+        NodeChangeset,
+        EdgeChangeset,
+        ReactFlow: MockReactFlow,
         Background: () => React.createElement('div', { 'data-testid': 'background' }),
         Controls: () => React.createElement('div', { 'data-testid': 'controls' }),
         Handle: (props: any) =>
@@ -157,8 +121,8 @@ vi.mock('reactflow', () => {
                 reactFlowState.initialNodesTransform ? reactFlowState.initialNodesTransform(initial) : initial
             );
             reactFlowState.setNodes = setNodes;
-            const onNodesChange = (changes: any[]) => {
-                setNodes((prev) => applyNodeChanges(prev, changes));
+            const onNodesChange = (changes: NodeChangeset) => {
+                setNodes((prev) => changes.applyTo(prev));
             };
             return [nodes, setNodes, onNodesChange];
         },
@@ -167,8 +131,8 @@ vi.mock('reactflow', () => {
                 reactFlowState.initialEdgesTransform ? reactFlowState.initialEdgesTransform(initial) : initial
             );
             reactFlowState.setEdges = setEdges;
-            const onEdgesChange = (changes: any[]) => {
-                setEdges((prev) => applyEdgeChanges(prev, changes));
+            const onEdgesChange = (changes: EdgeChangeset) => {
+                setEdges((prev) => changes.applyTo(prev));
             };
             return [edges, setEdges, onEdgesChange];
         },
@@ -906,20 +870,20 @@ describe('TreeSpecGraphEditor', () => {
         });
 
         await act(async () => {
-            reactFlowState.latestProps.onNodesChange([{ id: 'start', type: 'select', selected: true }]);
-            reactFlowState.latestProps.onNodesChange([{ id: 'start', type: 'dimensions' }]);
-            reactFlowState.latestProps.onNodesChange([
+            reactFlowState.latestProps.onNodesChange(new NodeChangeset([{ id: 'start', type: 'select', selected: true }]));
+            reactFlowState.latestProps.onNodesChange(new NodeChangeset([{ id: 'start', type: 'dimensions', dimensions: { width: 420, height: 240 } }]));
+            reactFlowState.latestProps.onNodesChange(new NodeChangeset([
                 { id: 'start', type: 'position', position: { x: 110, y: 210 }, dragging: true },
-            ]);
+            ]));
         });
         await flushMicrotasks();
         expect(onChange).not.toHaveBeenCalled();
 
         await act(async () => {
             reactFlowState.latestProps.onNodeDragStart();
-            reactFlowState.latestProps.onNodesChange([
+            reactFlowState.latestProps.onNodesChange(new NodeChangeset([
                 { id: 'start', type: 'position', position: { x: 120, y: 220 }, dragging: false },
-            ]);
+            ]));
         });
         await flushMicrotasks();
         expect(onChange).not.toHaveBeenCalled();
@@ -928,6 +892,8 @@ describe('TreeSpecGraphEditor', () => {
             reactFlowState.latestProps.onNodeDragStop();
         });
         expect(onChange.mock.calls[0][0].nodes.start.position).toEqual({ x: 120, y: 220 });
+        expect(onChange.mock.calls[0][0].nodes.start.render_hints?.editor?.width).toBeUndefined();
+        expect(onChange.mock.calls[0][0].nodes.start.render_hints?.editor?.height).toBeUndefined();
         expect(onChange.mock.calls[0][0].transitions[0].id).toBeTruthy();
 
         onChange.mockClear();
@@ -954,10 +920,10 @@ describe('TreeSpecGraphEditor', () => {
                     },
                 },
             ]);
-            reactFlowState.latestProps.onNodesChange([
+            reactFlowState.latestProps.onNodesChange(new NodeChangeset([
                 { id: 'start', type: 'position', position: { x: 140, y: 240 }, dragging: false },
-            ]);
-            reactFlowState.latestProps.onEdgesChange([{ id: 't1', type: 'select', selected: true }]);
+            ]));
+            reactFlowState.latestProps.onEdgesChange(new EdgeChangeset([{ id: 't1', type: 'select', selected: true }]));
         });
         await flushMicrotasks();
         expect(onChange).toHaveBeenCalledTimes(1);
@@ -965,7 +931,7 @@ describe('TreeSpecGraphEditor', () => {
 
         onChange.mockClear();
         await act(async () => {
-            reactFlowState.latestProps.onEdgesChange([{ id: 't1', type: 'remove' }]);
+            reactFlowState.latestProps.onEdgesChange(new EdgeChangeset([{ id: 't1', type: 'remove' }]));
         });
         await flushMicrotasks();
         expect(onChange.mock.calls[0][0].transitions).toHaveLength(1);
@@ -1025,11 +991,13 @@ describe('TreeSpecGraphEditor', () => {
                 React.createElement(TreeSpecGraphEditor, {
                     tree,
                     issues: [],
+                    colorMode: 'dark',
                     onChange: vi.fn(),
                 }),
             );
         });
 
+        expect(reactFlowState.latestProps.forceColorMode).toBe('dark');
         const reviewBtn = getByAttributes(renderer!.container, { 'data-testid': 'node-review' });
         const styled = filterElements(reviewBtn,
             (n) =>
@@ -1448,7 +1416,7 @@ describe('TreeSpecGraphEditor', () => {
 
         onChange.mockClear();
         await act(async () => {
-            reactFlowState.latestProps.onMoveEnd({}, { x: 12, y: 34, zoom: 0.8 });
+            reactFlowState.latestProps.onMoveEnd(null, { x: 12, y: 34, zoom: 0.8 });
         });
 
         expect(onChange).toHaveBeenCalledTimes(1);
@@ -1916,10 +1884,10 @@ it('retains locked node positions and existing metadata if the END canvas node i
             .height,
     ).toBe(180);
     await act(async () => {
-        reactFlowState.latestProps.onNodesChange([
+        reactFlowState.latestProps.onNodesChange(new NodeChangeset([
             { id: END_NODE_ID, type: 'remove' },
             { id: 'start', type: 'position', position: { x: 999, y: 999 } },
-        ]);
+        ]));
     });
     await flushMicrotasks();
     expect(onChange.mock.calls.at(-1)![0].nodes.start.position).toEqual(graph.nodes.start.position);

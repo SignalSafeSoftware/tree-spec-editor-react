@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { Node } from 'reactflow';
+import type { Node } from '@xyflow/react';
 
 import { isNodeLocked, patchEditorHints, type EditorTree } from '@signalsafe/tree-spec-editor-core';
 

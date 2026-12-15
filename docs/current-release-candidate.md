@@ -1,4 +1,16 @@
-# Release candidate: @signalsafe/tree-spec-editor-react 0.3.6
+# Release candidate: @signalsafe/tree-spec-editor-react 0.4.0
+
+This unpublished source candidate replaces the React Flow 11 peer with `@xyflow/react` ^13.1.0 (development pin 13.1.0). React 18 and React 19 remain supported. The package retains its public editor prop names, domain tree model, read-only guards, selection, history, autosave and viewport behavior. Its owning canvas callbacks and node/edge types now use the maintained React Flow APIs.
+
+Hosts must replace the `reactflow` peer and its CSS import. Import the complete default `@xyflow/react/style.css` from the host entrypoint; `@xyflow/react/xy-theme.css` is an alternative complete theme. Built package JavaScript continues to import no CSS. Existing unlayered theme rules override React Flow's `xyflow` layer. See the [README migration instructions](../README.md#react-flow-css-host-owned).
+
+Source compilation and actual packed consumers use `skipLibCheck: false`. Packed-consumer checks include every shipped declaration, including declarations not reached through the root export, so React namespace errors cannot hide behind the public entrypoint. Node 22 and 24 CI retain both the owner React 19 suite and the isolated React 18 cohort, all native coverage thresholds, dependency auditing, exact-revision Sonar and OIDC publication guards.
+
+No registry release, tag or publication is implied by this candidate. Caller integrations use explicitly qualified immutable archives until a separately authorized registry release. Historical approved archive/version records remain unchanged. See [RELEASING.md](../RELEASING.md) for publication requirements.
+
+Viewport transitions await React Flow 13 promises and retain the existing minimum settling windows. Rejections preserve best-effort navigation behavior while releasing the request after the window; cleanup removes only its own lease and ignores late completion so overlapping requests retain suppression. Missing-node focus no longer leaves suppression stuck. These lifecycle cases have deferred success, rejection, unmount and overlap regressions.
+
+## Historical 0.3.6 candidate
 
 The qualified React 18/19 hooks preserve synchronous history authority, batched undo/redo order and autosave identity boundaries. The coordinated dependency minimums match the reviewed learning-package integration.
 

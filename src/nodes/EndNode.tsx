@@ -1,4 +1,4 @@
-import { Handle, Position, type NodeProps } from 'reactflow';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
 
 import {
     BORDER_DANGER_CLASS,

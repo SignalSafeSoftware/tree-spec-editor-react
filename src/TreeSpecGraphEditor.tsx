@@ -1,7 +1,8 @@
 import type { OutcomeAppearanceTable } from './outcomeAppearance.js';
 import { wrappedEdgeTypes } from './canvas/WrappedEdge.js';
 import { useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import ReactFlow, {
+import {
+    ReactFlow,
     Background,
     ConnectionMode,
     Controls,
@@ -11,7 +12,7 @@ import ReactFlow, {
     type Edge,
     type Node,
     type NodeTypes,
-} from 'reactflow';
+} from '@xyflow/react';
 
 import {
     GRAPH_SELECTION_KIND,
@@ -296,6 +297,7 @@ function TreeSpecGraphInner({
                 />
                 <ReactFlow
                     defaultViewport={savedViewport}
+                    forceColorMode={colorMode}
                     elementsSelectable={false}
                     selectNodesOnDrag={false}
                     nodes={nodes.map((n) => ({

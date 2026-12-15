@@ -1,3 +1,9 @@
+# React Flow 13 source candidate — December 14, 2026
+
+Candidate 0.4.0 replaces the legacy React Flow 11 peer with maintained `@xyflow/react` ^13.1.0 (development pin 13.1.0). Both React 18 and 19 remain supported. Source and packed-consumer library checking is enabled, and the packed check includes all shipped declarations, including those not exported from the root. A regression fixture compiles a deliberately broken unexported declaration with the real TypeScript compiler to prove the gate rejects unresolved JSX namespaces. Hosted exact-revision Sonar and full dependency/coverage inventory remain required before merge; local success does not substitute for provider evidence. No registry publication or historical archive replacement is implied.
+
+## Historical dependency review
+
 # Dependency and analysis review — December 13, 2026
 
 The required `Checks (Node 22)` and `Checks (Node 24)` contexts now require the

@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import "reactflow/dist/style.css";
+import "@xyflow/react/style.css";
 import "./editor-demo.css";
 
 import { autoLayoutTree, patchGraphEditorMeta } from "@signalsafe/tree-spec-editor-core";

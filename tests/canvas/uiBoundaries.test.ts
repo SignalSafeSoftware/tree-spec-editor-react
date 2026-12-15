@@ -11,7 +11,7 @@ import { PromptNodeToolbar } from '../../src/nodes/PromptNodeToolbar';
 import { ChoiceCanvasRow } from '../../src/nodes/ChoiceCanvasRow';
 import { PromptNodeChoicesList } from '../../src/nodes/PromptNodeChoicesList';
 
-vi.mock('reactflow', () => ({
+vi.mock('@xyflow/react', () => ({
     NodeToolbar: ({ children }: { children: React.ReactNode }) =>
         React.createElement('div', null, children),
     Handle: () => null,

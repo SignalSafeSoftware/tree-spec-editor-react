@@ -105,7 +105,7 @@ describe('documentation image generator', () => {
         const inputs = entries.map(([filename]) => {
             let id = filename.slice(filename.indexOf('/docs/') + 1);
             if (filename.includes('/node_modules/')) {
-                id = 'node_modules/reactflow/dist/style.css';
+                id = 'node_modules/@xyflow/react/dist/style.css';
             } else if (filename.includes('/dist/')) {
                 id = `dist/${filename.split('/dist/')[1]}`;
             }

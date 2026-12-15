@@ -10,7 +10,7 @@ const demoRoot = new URL("./", import.meta.url);
 const outputPath = new URL("../tree-spec-example-flow.svg", import.meta.url);
 const demoStylesPath = new URL("./editor-demo.css", import.meta.url);
 const distributionRoot = new URL("../../dist/", demoRoot);
-const reactFlowStylesPath = require.resolve("reactflow/dist/style.css");
+const reactFlowStylesPath = require.resolve("@xyflow/react/style.css");
 const checkOnly = process.argv.includes("--check");
 
 const width = 1400;
@@ -64,7 +64,7 @@ async function getSourceFingerprint() {
         { id: "docs/demo/index.html", path: new URL("./index.html", demoRoot) },
         { id: "docs/demo/main.jsx", path: new URL("./main.jsx", demoRoot) },
         { id: "docs/demo/treeSpecExample.mjs", path: new URL("./treeSpecExample.mjs", demoRoot) },
-        { id: "node_modules/reactflow/dist/style.css", path: reactFlowStylesPath },
+        { id: "node_modules/@xyflow/react/dist/style.css", path: reactFlowStylesPath },
         { id: "docs/demo/image-dependencies.mjs", path: new URL("./image-dependencies.mjs", demoRoot) },
         ...distributionFiles.map((path) => ({
             id: `dist/${path.pathname.slice(distributionRoot.pathname.length)}`,

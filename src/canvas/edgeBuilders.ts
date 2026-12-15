@@ -12,7 +12,7 @@ import {
     type EditorTree,
     type EditorTransition,
 } from '@signalsafe/tree-spec-editor-core';
-import type { Edge } from 'reactflow';
+import type { Edge } from '@xyflow/react';
 
 import {
     CHOICE_HANDLE_PREFIX,

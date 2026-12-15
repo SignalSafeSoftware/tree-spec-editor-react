@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
-import type { Node } from 'reactflow';
+import type { Node, ReactFlowProps } from '@xyflow/react';
 
 import type { CanvasContextMenuState } from '../contextMenu/types.js';
 
@@ -12,7 +12,7 @@ export type UseCanvasContextMenuResult = {
     contextMenu: CanvasContextMenuState | null;
     closeContextMenu: () => void;
     onNodeContextMenu: (event: MouseEvent, node: Node) => void;
-    onPaneContextMenu: (event: MouseEvent) => void;
+    onPaneContextMenu: NonNullable<ReactFlowProps['onPaneContextMenu']>;
 };
 
 export function useCanvasContextMenu(options: UseCanvasContextMenuOptions): UseCanvasContextMenuResult {
@@ -50,8 +50,8 @@ export function useCanvasContextMenu(options: UseCanvasContextMenuOptions): UseC
         [readOnly],
     );
 
-    const onPaneContextMenu = useCallback(
-        (event: MouseEvent) => {
+    const onPaneContextMenu = useCallback<NonNullable<ReactFlowProps['onPaneContextMenu']>>(
+        (event) => {
             if (readOnly || !onAutoLayout) return;
             event.preventDefault();
             setContextMenu({

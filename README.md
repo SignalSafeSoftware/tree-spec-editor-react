@@ -1,6 +1,6 @@
 # @signalsafe/tree-spec-editor-react
 
-Unpublished 0.3.6 candidate: Qualify React 18.3.1 and 19.3.1. Commit canvas snapshots after React commits their nodes/edges, mutate history outside state updater callbacks, and retain the compiled loaded tree as the saved baseline. Renderer teardown in tests uses act; all behavioral assertions remain. No publication or host adoption is implied; local verification uses explicit sealed upstream archives until release-order lockfiles can be regenerated normally.
+Unpublished 0.4.0 candidate: migrate the canvas peer to `@xyflow/react` 13.1 while retaining React 18 and 19 support. Hosts must replace the `reactflow` dependency and stylesheet import as described below. This source candidate is not a registry release.
 
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
@@ -10,7 +10,7 @@ Headless **React + React Flow** layer for the SignalSafe TreeSpec graph editor: 
 |---|---|
 | **npm** | `@signalsafe/tree-spec-editor-react` |
 | **GitHub** | [SignalSafeSoftware/tree-spec-editor-react](https://github.com/SignalSafeSoftware/tree-spec-editor-react) |
-| **Peer deps** | `react`, `react-dom`, `reactflow` (^18 / ^11) — **no UI library required** |
+| **Peer deps** | `react`, `react-dom`, `@xyflow/react` (React 18 / 19; React Flow ^13.1.0) — **no UI library required** |
 
 ## UI-kit agnostic canvas
 
@@ -33,18 +33,23 @@ The React Flow canvas uses **semantic HTML** and **`graph-editor-*` class hooks*
 ## Install
 
 ```bash
-npm install @signalsafe/tree-spec-editor-react @signalsafe/tree-spec-editor-core @signalsafe/tree-spec react react-dom reactflow
+npm install @signalsafe/tree-spec-editor-react @signalsafe/tree-spec-editor-core @signalsafe/tree-spec react react-dom @xyflow/react
 ```
 
 ### React Flow CSS (host-owned)
 
-This package **does not** import `reactflow/dist/style.css` from built JavaScript. Native Node ESM imports of `@signalsafe/tree-spec-editor-react` therefore do not fail on `.css` file extensions.
+This package **does not** import `@xyflow/react/style.css` from built JavaScript. Native Node ESM imports of `@signalsafe/tree-spec-editor-react` therefore do not fail on `.css` file extensions.
 
 Host applications that want React Flow default styling should import the stylesheet from their own app entrypoint:
 
 ```ts
-import "reactflow/dist/style.css";
+import "@xyflow/react/style.css";
 ```
+
+Version 0.4.0 changes the React Flow peer from `reactflow` 11 to the maintained `@xyflow/react` 13 package. Replace old imports with named imports such as `import { ReactFlow } from '@xyflow/react'`. The complete default stylesheet is `@xyflow/react/style.css`; `@xyflow/react/xy-theme.css` is an alternative complete theme. Import one from the host entrypoint. React Flow styles use the `xyflow` CSS layer, so existing unlayered host/theme rules retain precedence.
+
+The editor's public prop names and host responsibilities are unchanged. Internally, change callbacks now consume the supported `NodeChangeset` / `EdgeChangeset` APIs, node and edge props use full element types, and explicit color hints use `forceColorMode`. Hosts that directly use React Flow must migrate their own callbacks and types according to the [official v13 migration guide](https://reactflow.dev/learn/troubleshooting/migrate-to-v13). Both React 18 and React 19 run the package behavior suite and strict packed-declaration checks; library checking remains enabled for every shipped declaration.
+
 
 If you use `@signalsafe/tree-spec-editor` as the authoring shell, map `graph-editor-*` canvas hooks in host CSS — Bootstrap is optional and host-owned.
 
