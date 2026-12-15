@@ -43,6 +43,7 @@ import { useCanvasGraphState } from './hooks/useCanvasGraphState.js';
 import { useCanvasIssueIndex } from './hooks/useCanvasIssueIndex.js';
 import { useCanvasNodeResize } from './hooks/useCanvasNodeResize.js';
 import { useCanvasViewport } from './hooks/useCanvasViewport.js';
+import { createViewportSaveSuppression } from './hooks/viewportSaveSuppression.js';
 import { useChoiceDragDrop } from './hooks/useChoiceDragDrop.js';
 import { useGraphConnect } from './hooks/useGraphConnect.js';
 
@@ -117,7 +118,7 @@ function TreeSpecGraphInner({
     const rf = useReactFlow();
     const treeRef = useRef(tree);
     treeRef.current = tree;
-    const suppressViewportSaveRef = useRef(true);
+    const [viewportSaveSuppression] = useState(createViewportSaveSuppression);
     const isResizingRef = useRef(false);
 
     const { issuesByNode, issueKeySet } = useCanvasIssueIndex(issues);
@@ -153,7 +154,7 @@ function TreeSpecGraphInner({
         readOnly,
         resizeHeightByNodeId,
         isResizingRef,
-        suppressViewportSaveRef,
+        viewportSaveSuppression,
     });
 
     const {
@@ -183,7 +184,7 @@ function TreeSpecGraphInner({
         fitViewNonce,
         contextualZoom,
         selected,
-        suppressViewportSaveRef,
+        viewportSaveSuppression,
     });
 
     const {

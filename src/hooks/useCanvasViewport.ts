@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import type { ViewportSaveSuppression } from './viewportSaveSuppression.js';
 import type { ReactFlowInstance } from '@xyflow/react';
 
 import { END_NODE_ID, GRAPH_SELECTION_KIND, type GraphSelection } from '@signalsafe/tree-spec-editor-core';
@@ -9,34 +10,44 @@ export type UseCanvasViewportOptions = {
     fitViewNonce?: number;
     contextualZoom?: boolean;
     selected?: GraphSelection;
-    suppressViewportSaveRef: { current: boolean };
+    viewportSaveSuppression: ViewportSaveSuppression;
 };
 
 type ViewportTransitionOptions = {
     transition: () => Promise<void>;
     startAfter?: number;
     releaseAfter: number;
-    requests: Set<symbol>;
-    suppressViewportSaveRef: { current: boolean };
+    viewportSaveSuppression: ViewportSaveSuppression;
 };
 
 /** Hold suppression until both the animation and its minimum settling window finish. */
 function scheduleViewportTransition(options: ViewportTransitionOptions): () => void {
-    const { transition, startAfter, releaseAfter, requests, suppressViewportSaveRef } = options;
-    const request = Symbol('viewport-transition');
-    requests.add(request);
-    suppressViewportSaveRef.current = true;
+    const { transition, startAfter, releaseAfter, viewportSaveSuppression } = options;
+    const releaseSuppression = viewportSaveSuppression.acquire();
     let active = true;
+    let started = false;
     let settled = false;
     let windowElapsed = false;
+    let startId: ReturnType<typeof globalThis.setTimeout> | undefined;
+    let releaseId: ReturnType<typeof globalThis.setTimeout> | undefined;
 
     const release = () => {
         if (!active || !settled || !windowElapsed) return;
         active = false;
-        requests.delete(request);
-        suppressViewportSaveRef.current = requests.size > 0;
+        unregister();
+        releaseSuppression();
     };
+    const cancel = () => {
+        if (!active) return;
+        active = false;
+        globalThis.clearTimeout(startId);
+        globalThis.clearTimeout(releaseId);
+        unregister();
+        releaseSuppression();
+    };
+    const unregister = viewportSaveSuppression.registerCleanup(cancel);
     const run = async () => {
+        started = true;
         try {
             await transition();
         } catch {
@@ -46,22 +57,16 @@ function scheduleViewportTransition(options: ViewportTransitionOptions): () => v
             release();
         }
     };
-    const startId = startAfter === undefined ? undefined : globalThis.setTimeout(() => {
-        void run();
-    }, startAfter);
-    if (startAfter === undefined) void run();
-    const releaseId = globalThis.setTimeout(() => {
+    releaseId = globalThis.setTimeout(() => {
         windowElapsed = true;
         release();
     }, releaseAfter);
+    if (startAfter === undefined) void run();
+    else startId = globalThis.setTimeout(() => { void run(); }, startAfter);
 
     return () => {
-        if (!active) return;
-        active = false;
-        globalThis.clearTimeout(startId);
-        globalThis.clearTimeout(releaseId);
-        requests.delete(request);
-        suppressViewportSaveRef.current = requests.size > 0;
+        // Removing focus/selection does not stop an already-running Flow animation.
+        if (!started) cancel();
     };
 }
 
@@ -72,11 +77,13 @@ export function useCanvasViewport(options: UseCanvasViewportOptions): void {
         fitViewNonce,
         contextualZoom = true,
         selected,
-        suppressViewportSaveRef,
+        viewportSaveSuppression,
     } = options;
 
-    const viewportRequestsRef = useRef(new Set<symbol>());
-    const lastContextualSelectionRef = useRef<string | null>(null);
+    useEffect(() => () => viewportSaveSuppression.dispose(), [viewportSaveSuppression]);
+
+    const selectedKind = selected?.kind;
+    const selectedId = selected?.id;
 
     useEffect(() => {
         if (!focusNodeId) return;
@@ -86,10 +93,9 @@ export function useCanvasViewport(options: UseCanvasViewportOptions): void {
                 if (node) await rf.setCenter(node.position.x + 150, node.position.y + 60, { zoom: 1, duration: 300 });
             },
             releaseAfter: 350,
-            requests: viewportRequestsRef.current,
-            suppressViewportSaveRef,
+            viewportSaveSuppression,
         });
-    }, [focusNodeId, rf, suppressViewportSaveRef]);
+    }, [focusNodeId, rf, viewportSaveSuppression]);
 
     useEffect(() => {
         if (!fitViewNonce) return;
@@ -99,25 +105,20 @@ export function useCanvasViewport(options: UseCanvasViewportOptions): void {
             },
             startAfter: 100,
             releaseAfter: 450,
-            requests: viewportRequestsRef.current,
-            suppressViewportSaveRef,
+            viewportSaveSuppression,
         });
-    }, [fitViewNonce, rf, suppressViewportSaveRef]);
+    }, [fitViewNonce, rf, viewportSaveSuppression]);
 
     useEffect(() => {
-        if (!contextualZoom || !selected?.id) return;
-        if (selected.kind === GRAPH_SELECTION_KIND.EDGE) return;
-        if (focusNodeId && selected.kind === GRAPH_SELECTION_KIND.NODE && focusNodeId === selected.id) {
+        if (!contextualZoom || !selectedId) return;
+        if (selectedKind === GRAPH_SELECTION_KIND.EDGE) return;
+        if (focusNodeId && selectedKind === GRAPH_SELECTION_KIND.NODE && focusNodeId === selectedId) {
             return;
         }
 
-        const selectionKey = `${selected.kind}:${selected.id}`;
-        if (lastContextualSelectionRef.current === selectionKey) return;
-        lastContextualSelectionRef.current = selectionKey;
-
         const nodeIds: string[] = [];
-        if (selected.kind === GRAPH_SELECTION_KIND.NODE && selected.id !== END_NODE_ID) {
-            nodeIds.push(selected.id);
+        if (selectedKind === GRAPH_SELECTION_KIND.NODE && selectedId !== END_NODE_ID) {
+            nodeIds.push(selectedId);
         }
         if (nodeIds.length === 0) return;
 
@@ -132,8 +133,7 @@ export function useCanvasViewport(options: UseCanvasViewportOptions): void {
             },
             startAfter: 0,
             releaseAfter: 300,
-            requests: viewportRequestsRef.current,
-            suppressViewportSaveRef,
+            viewportSaveSuppression,
         });
-    }, [contextualZoom, focusNodeId, rf, selected, suppressViewportSaveRef]);
+    }, [contextualZoom, focusNodeId, rf, selectedKind, selectedId, viewportSaveSuppression]);
 }

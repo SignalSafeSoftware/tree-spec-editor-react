@@ -5,6 +5,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, fireEvent, type RenderResult } from '@testing-library/react';
 import TreeSpecGraphEditor from '../src/TreeSpecGraphEditor';
+import { useEditorHistory } from '../src/hooks/useEditorHistory';
 import { NodeChangeset, EdgeChangeset } from '@xyflow/react';
 import { END_NODE_ID, DEFAULT_GRAPH_NODE_WIDTH, GRAPH_SELECTION_KIND, type EditorTree, type GraphEditorIssue } from '@signalsafe/tree-spec-editor-core';
 import {
@@ -1956,4 +1957,106 @@ it('uses host node navigation for destination links when supplied',async()=>{
 it('colors node choice badges from host-authored classifications',async()=>{
     await act(async()=>{renderer=render(React.createElement(TreeSpecGraphEditor,{tree:createTree(),onChange:vi.fn(),getChoiceOutcome:()=> 'safe'}));});
     expect(reactFlowState.latestProps.nodes.find((node:{id:string})=>node.id==='start').data.outcomesByChoice.c1).toBe('safe');
+});
+
+
+it.each([
+    { renameKind: 'node', operation: 'focus', strict: false, cancel: 'retain' },
+    { renameKind: 'choice', operation: 'focus', strict: false, cancel: 'retain' },
+    { renameKind: 'node', operation: 'fit', strict: false, cancel: 'retain' },
+    { renameKind: 'choice', operation: 'fit', strict: false, cancel: 'retain' },
+    { renameKind: 'node', operation: 'contextual', strict: false, cancel: 'retain' },
+    { renameKind: 'choice', operation: 'contextual', strict: false, cancel: 'retain' },
+    { renameKind: 'node', operation: 'focus', strict: true, cancel: 'retain' },
+    { renameKind: 'node', operation: 'focus', strict: false, cancel: 'none' },
+    { renameKind: 'choice', operation: 'focus', strict: false, cancel: 'none' },
+    { renameKind: 'node', operation: 'contextual', strict: false, cancel: 'edge' },
+    { renameKind: 'choice', operation: 'contextual', strict: false, cancel: 'none' },
+    { renameKind: 'choice', operation: 'fit', strict: false, cancel: 'none' },
+] as const)('keeps $renameKind-key Undo authoritative during metadata/$operation overlap (strict $strict, cancel $cancel)', async ({ renameKind, operation, strict, cancel }) => {
+    vi.useFakeTimers();
+    const pending = Promise.withResolvers<boolean>();
+    reactFlowState.getNode.mockReturnValue({ position: { x: 10, y: 20 } });
+    reactFlowState.setCenter.mockReturnValue(pending.promise);
+    reactFlowState.fitView.mockReturnValue(pending.promise);
+    let latest: ReturnType<typeof useEditorHistory> | undefined;
+    let cancelNavigation: (() => void) | undefined;
+    function HistoryCanvas() {
+        const history = useEditorHistory(false);
+        const [navigationEnabled, setNavigationEnabled] = React.useState(true);
+        cancelNavigation = () => setNavigationEnabled(false);
+        latest = history;
+        React.useEffect(() => { history.replaceTreeWithoutHistory(createTree()); }, [history.replaceTreeWithoutHistory]);
+        if (!history.tree) return null;
+        return React.createElement(TreeSpecGraphEditor, {
+            tree: history.tree,
+            onChange: history.commitTree,
+            focusNodeId: operation === 'focus' && navigationEnabled ? (history.tree.nodes.renamed ? 'renamed' : 'start') : undefined,
+            fitViewNonce: operation === 'fit' && navigationEnabled ? 1 : undefined,
+            selected: operation === 'contextual' ? (navigationEnabled ? { kind: 'node', id: history.tree.nodes.renamed ? 'renamed' : 'start' } : cancel === 'edge' ? { kind: 'edge', id: 't1' } : undefined) : undefined,
+            contextualZoom: operation === 'contextual',
+        });
+    }
+    await act(async () => { renderer = render(strict ? React.createElement(React.StrictMode, null, React.createElement(HistoryCanvas)) : React.createElement(HistoryCanvas)); });
+    const original = latest!.tree!;
+    const renamed: EditorTree = renameKind === 'node' ? {
+        ...original,
+        start_node: 'renamed',
+        nodes: Object.fromEntries(Object.entries(original.nodes).map(([id, node]) => id === 'start' ? ['renamed', { ...node, id: 'renamed' }] : [id, node])),
+        transitions: original.transitions.map(edge => ({ ...edge, fromNodeId: edge.fromNodeId === 'start' ? 'renamed' : edge.fromNodeId, toNodeId: edge.toNodeId === 'start' ? 'renamed' : edge.toNodeId })),
+        _meta: { ...original._meta },
+    } : {
+        ...original,
+        nodes: { ...original.nodes, start: { ...original.nodes.start, choices: original.nodes.start.choices!.map(choice => choice.id === 'c1' ? { ...choice, id: 'confirm' } : choice) } },
+        transitions: original.transitions.map(edge => edge.fromNodeId === 'start' && edge.fromChoiceId === 'c1' ? { ...edge, fromChoiceId: 'confirm' } : edge),
+        _meta: { ...original._meta },
+    };
+    await act(async () => { latest!.commitTree(renamed); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(operation === 'fit' ? 101 : 1); });
+    if (cancel !== 'retain') {
+        expect(cancelNavigation).toBeTypeOf('function');
+        await act(async () => { cancelNavigation?.(); });
+    }
+    // Programmatic animation events can be null; metadata hydration must not release their lease.
+    await act(async () => { reactFlowState.latestProps.onMoveEnd(null, { x: 40, y: 80, zoom: 1 }); });
+    await act(async () => { expect(latest!.undo()).toBe(true); });
+    expect(latest!.tree!.start_node).toBe(original.start_node);
+    expect(latest!.tree!.nodes.start?.choices?.map(choice => choice.id)).toEqual(original.nodes.start.choices!.map(choice => choice.id));
+    await act(async () => { pending.resolve(true); await vi.advanceTimersByTimeAsync(500); });
+    expect(latest!.tree!.start_node).toBe(original.start_node);
+    // Actual user controls can also emit null events after navigation settles.
+    await act(async () => { reactFlowState.latestProps.onMoveEnd(null, { x: 5, y: 7, zoom: 1.4 }); });
+    expect(latest!.tree!._meta?.graph_editor?.viewport).toEqual({ x: 5, y: 7, zoom: 1.4 });
+});
+
+
+it('keeps history unchanged when a stale viewport event arrives after the canvas unmounts', async () => {
+    vi.useFakeTimers();
+    const pending = Promise.withResolvers<boolean>();
+    reactFlowState.getNode.mockReturnValue({ position: { x: 10, y: 20 } });
+    reactFlowState.setCenter.mockReturnValue(pending.promise);
+    let latest: ReturnType<typeof useEditorHistory> | undefined;
+    let hideCanvas: (() => void) | undefined;
+    function HistoryOwner() {
+        const history = useEditorHistory(false);
+        const [visible, setVisible] = React.useState(true);
+        latest = history;
+        hideCanvas = () => setVisible(false);
+        React.useEffect(() => { history.replaceTreeWithoutHistory(createTree()); }, [history.replaceTreeWithoutHistory]);
+        return visible && history.tree ? React.createElement(TreeSpecGraphEditor, {
+            tree: history.tree, onChange: history.commitTree, focusNodeId: 'start', contextualZoom: false,
+        }) : null;
+    }
+    await act(async () => { renderer = render(React.createElement(HistoryOwner)); });
+    const original = latest!.tree!;
+    await act(async () => { latest!.commitTree({ ...original, nodes: { ...original.nodes, start: { ...original.nodes.start, prompt: 'Edited prompt' } }, _meta: { ...original._meta } }); });
+    const lateMoveEnd = reactFlowState.latestProps.onMoveEnd;
+    await act(async () => { hideCanvas?.(); });
+    expect(vi.getTimerCount()).toBe(0);
+    await act(async () => { lateMoveEnd(null, { x: 40, y: 80, zoom: 1 }); });
+    await act(async () => { expect(latest!.undo()).toBe(true); });
+    expect(latest!.tree!.nodes.start.prompt).toBe(original.nodes.start.prompt);
+    await act(async () => { pending.reject(new Error('unmounted transition')); await vi.advanceTimersByTimeAsync(1000); });
+    expect(latest!.tree!.nodes.start.prompt).toBe(original.nodes.start.prompt);
+    expect(vi.getTimerCount()).toBe(0);
 });

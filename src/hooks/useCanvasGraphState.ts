@@ -1,3 +1,4 @@
+import type { ViewportSaveSuppression } from './viewportSaveSuppression.js';
 import type { OutcomeAppearanceTable } from '../outcomeAppearance.js';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
@@ -37,7 +38,7 @@ export type UseCanvasGraphStateOptions = {
     readOnly: boolean;
     resizeHeightByNodeId: Record<string, number>;
     isResizingRef: { current: boolean };
-    suppressViewportSaveRef: { current: boolean };
+    viewportSaveSuppression: ViewportSaveSuppression;
 };
 
 export type UseCanvasGraphStateResult = {
@@ -62,7 +63,7 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
         readOnly,
         resizeHeightByNodeId,
         isResizingRef,
-        suppressViewportSaveRef,
+        viewportSaveSuppression,
     } = options;
 
     const isDraggingRef = useRef(false);
@@ -75,12 +76,13 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
     const endNodePosition = useMemo(() => resolveEndNodePosition(tree), [tree._meta, tree.nodes]);
 
     useEffect(() => {
-        suppressViewportSaveRef.current = true;
-        const id = globalThis.setTimeout(() => {
-            suppressViewportSaveRef.current = false;
-        }, 0);
-        return () => globalThis.clearTimeout(id);
-    }, [tree._meta, suppressViewportSaveRef]);
+        const release = viewportSaveSuppression.beginHydration();
+        const id = globalThis.setTimeout(release, 0);
+        return () => {
+            globalThis.clearTimeout(id);
+            release();
+        };
+    }, [tree._meta, viewportSaveSuppression]);
 
     const initialNodes: Node[] = useMemo(() => {
         const arr: Node[] = [];
@@ -183,10 +185,10 @@ export function useCanvasGraphState(options: UseCanvasGraphStateOptions): UseCan
 
     const onMoveEnd = useCallback<OnMove>(
         (_event, viewport) => {
-            if (suppressViewportSaveRef.current) return;
+            if (viewportSaveSuppression.suppressed) return;
             onChange(patchGraphEditorMeta(tree, { viewport }));
         },
-        [tree, onChange, suppressViewportSaveRef],
+        [tree, onChange, viewportSaveSuppression],
     );
 
     const onNodesChangeWrapped = useCallback<OnNodesChange>(
