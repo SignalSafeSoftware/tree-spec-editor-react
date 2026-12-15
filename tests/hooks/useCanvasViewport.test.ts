@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { act, render, type RenderResult } from '@testing-library/react';
 
 import { END_NODE_ID, GRAPH_SELECTION_KIND } from '@signalsafe/tree-spec-editor-core';
 
@@ -26,14 +27,14 @@ function buildRf(overrides: Partial<UseCanvasViewportOptions['rf']> = {}) {
 }
 
 async function mountViewport(options: UseCanvasViewportOptions) {
-    let root: ReturnType<typeof TestRenderer.create> | null = null;
+    let root: RenderResult | null = null;
     await act(async () => {
-        root = TestRenderer.create(React.createElement(Harness, { options }));
+        root = render(React.createElement(Harness, { options }));
     });
     return {
         rerender: async (next: UseCanvasViewportOptions) => {
             await act(async () => {
-                root!.update(React.createElement(Harness, { options: next }));
+                root!.rerender(React.createElement(Harness, { options: next }));
             });
         },
         unmount: async () => {

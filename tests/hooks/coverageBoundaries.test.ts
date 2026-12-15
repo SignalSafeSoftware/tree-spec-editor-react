@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -5,7 +6,7 @@ import {
     GRAPH_SELECTION_KIND,
     type EditorTree,
 } from '@signalsafe/tree-spec-editor-core';
-import { TestRenderer, act } from '../reactTestRenderer';
+import { act, render, type RenderResult } from '@testing-library/react';
 import { useEditorHistory } from '../../src/hooks/useEditorHistory';
 import { useEditorSelection } from '../../src/hooks/useEditorSelection';
 import { useCanvasContextMenu } from '../../src/hooks/useCanvasContextMenu';
@@ -33,9 +34,9 @@ async function mount<T>(hook: () => T) {
         latest = hook();
         return null;
     }
-    let renderer: ReturnType<typeof TestRenderer.create>;
+    let renderer: RenderResult;
     await act(async () => {
-        renderer = TestRenderer.create(React.createElement(Harness));
+        renderer = render(React.createElement(Harness));
     });
     return {
         get current() {
@@ -91,11 +92,10 @@ describe('history boundary ownership', () => {
 describe('selection and browser effect boundaries', () => {
     it('resolves missing node and edge sources to null, and scrolls only available choice controls', async () => {
         const scrollIntoView = vi.fn();
-        const getElementById = vi
-            .fn()
-            .mockReturnValueOnce(null)
-            .mockReturnValue({ scrollIntoView });
-        vi.stubGlobal('document', { getElementById });
+        const control = document.createElement('button');
+        control.scrollIntoView = scrollIntoView;
+        const getElementById = vi.spyOn(document, 'getElementById')
+            .mockReturnValueOnce(null).mockReturnValue(control);
         const graph = tree();
         graph.transitions.push({
             id: 'orphan',
@@ -120,6 +120,7 @@ describe('selection and browser effect boundaries', () => {
         await act(async () => h.current.selectChoice('n1', 'c2'));
         vi.stubGlobal('document', undefined);
         await act(async () => h.current.selectChoice('n1', 'c3'));
+        vi.unstubAllGlobals();
         expect(getElementById.mock.calls).toEqual([
             ['choice-editor-n1-c1'],
             ['choice-editor-n1-c2'],
@@ -132,26 +133,26 @@ describe('selection and browser effect boundaries', () => {
     });
 
     it('closes a context menu on outside pointer or Escape and removes all listeners', async () => {
-        const listeners = new Map<string, EventListener>();
-        const addEventListener = vi.fn((name: string, listener: EventListener) =>
-            listeners.set(name, listener),
-        );
-        const removeEventListener = vi.fn((name: string) => listeners.delete(name));
-        vi.stubGlobal('document', { addEventListener, removeEventListener });
+        const addEventListener = vi.spyOn(document, 'addEventListener');
+        const removeEventListener = vi.spyOn(document, 'removeEventListener');
         const h = await mount(() =>
             useCanvasContextMenu({ readOnly: false, onAutoLayout: vi.fn() }),
         );
         const event = { preventDefault: vi.fn(), clientX: 20, clientY: 30 };
         await act(async () => h.current.onPaneContextMenu(event as unknown as React.MouseEvent));
         expect(h.current.contextMenu).toEqual({ kind: 'pane', x: 20, y: 30 });
-        act(() => listeners.get('keydown')!({ key: 'Enter' } as unknown as Event));
+        act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
         expect(h.current.contextMenu).not.toBeNull();
-        act(() => listeners.get('keydown')!({ key: 'Escape' } as unknown as Event));
+        act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
         expect(h.current.contextMenu).toBeNull();
-        expect(listeners.size).toBe(0);
+        expect(removeEventListener).toHaveBeenCalledTimes(2);
         await act(async () => h.current.onPaneContextMenu(event as unknown as React.MouseEvent));
-        act(() => listeners.get('pointerdown')!({} as Event));
+        act(() => document.dispatchEvent(new Event('pointerdown')));
         expect(h.current.contextMenu).toBeNull();
+        vi.stubGlobal('document', undefined);
+        await act(async () => h.current.onPaneContextMenu(event as unknown as React.MouseEvent));
+        vi.unstubAllGlobals();
+        expect(h.current.contextMenu).toEqual({ kind: 'pane', x: 20, y: 30 });
         h.unmount();
         expect(addEventListener).toHaveBeenCalledTimes(4);
         expect(removeEventListener).toHaveBeenCalledTimes(4);

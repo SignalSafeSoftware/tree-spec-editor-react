@@ -20,8 +20,8 @@ function baseTree(): EditorTree {
 }
 
 describe('dispatchEditorKeyboardShortcut', () => {
-    it('redoes when REDO action is dispatched', () => {
-        const redo = vi.fn(() => true);
+    it.each([true, false])('prevents the browser shortcut only when redo succeeds (%s)', (succeeded) => {
+        const redo = vi.fn(() => succeeded);
         const event = { preventDefault: vi.fn() };
 
         dispatchEditorKeyboardShortcut(KEYBOARD_SHORTCUT_ACTION.REDO, event, {
@@ -40,8 +40,8 @@ describe('dispatchEditorKeyboardShortcut', () => {
             setFocusNodeId: vi.fn(),
         });
 
-        expect(redo).toHaveBeenCalled();
-        expect(event.preventDefault).toHaveBeenCalled();
+        expect(redo).toHaveBeenCalledOnce();
+        expect(event.preventDefault).toHaveBeenCalledTimes(succeeded ? 1 : 0);
     });
 
     it('deletes a selected edge transition', () => {

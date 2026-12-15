@@ -16,7 +16,7 @@ Hosts should never need `:has()` selectors, DOM reordering or duplicated compone
 3. Implement in the owning package: model in `tree-spec-editor-core`, canvas in `tree-spec-editor-react`, panels in `tree-spec-editor`, CSS in `tree-spec-editor-theme-bootstrap`. Keep each component under the repository size limits by extracting a child component or hook rather than growing the parent.
 4. State lives where the behavior lives: for example `collapsibleChoices` keeps one expanded choice id in `ChoiceEditorList` and passes `collapsible`, `expanded` and `onToggleExpanded` to `ChoiceEditorCard`.
 5. Accessibility: toggles are real buttons with `aria-expanded` and `aria-controls`; hidden regions use the `hidden` attribute.
-6. Tests: default output unchanged, new mode behavior, and fallbacks (empty label shows the id). Use the existing `react-test-renderer` helpers.
+6. Tests: default output unchanged, new mode behavior, and fallbacks (empty label shows the id). Use React Testing Library with DOM queries and events; preserve strict console checks and complete coverage.
 7. Document the prop in the package `README.md` and `CHANGELOG.md`, add the theme rule, and add the host removal note to the release plan (see `ecosystem-release`).
 
 ## Avoid

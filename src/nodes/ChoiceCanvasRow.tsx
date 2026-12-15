@@ -87,7 +87,6 @@ export function ChoiceCanvasRow({
     };
 
     const handleChoiceSelect = (event: MouseEvent<HTMLElement>) => {
-        if (readOnly) return;
         const target = event.target;
         if (
             target != null &&
@@ -162,7 +161,7 @@ export function ChoiceCanvasRow({
                         readOnly ? '' : CHOICE_ROW_SELECTABLE_CLASS,
                     )}
                     disabled={readOnly}
-                    onClick={handleChoiceSelect}
+                    onClick={readOnly ? undefined : handleChoiceSelect}
                     onKeyDown={(event) => {
                         if (readOnly) return;
                         if (event.key === 'Enter' || event.key === ' ') {
