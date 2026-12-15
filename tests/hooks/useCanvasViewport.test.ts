@@ -19,8 +19,8 @@ function Harness({
 function buildRf(overrides: Partial<UseCanvasViewportOptions['rf']> = {}) {
     return {
         getNode: vi.fn(() => ({ position: { x: 10, y: 20 } })),
-        setCenter: vi.fn(),
-        fitView: vi.fn(),
+        setCenter: vi.fn().mockResolvedValue(true),
+        fitView: vi.fn().mockResolvedValue(true),
         screenToFlowPosition: vi.fn(),
         ...overrides,
     } as UseCanvasViewportOptions['rf'];
@@ -90,7 +90,7 @@ describe('useCanvasViewport', () => {
         await act(async () => {
             vi.advanceTimersByTime(350);
         });
-        expect(suppressViewportSaveRef.current).toBe(true);
+        expect(suppressViewportSaveRef.current).toBe(false);
     });
 
     it('fits the view for fitViewNonce and swallows fitView errors', async () => {
@@ -234,4 +234,86 @@ describe('useCanvasViewport', () => {
         expect(rf.fitView).toHaveBeenCalledTimes(1);
         await ctx.unmount();
     });
+
+    const transitions = [
+        { label: 'focus', request: { focusNodeId: 'start' }, startAfter: 0, releaseAfter: 350 },
+        { label: 'explicit fit', request: { fitViewNonce: 1 }, startAfter: 100, releaseAfter: 450 },
+        { label: 'contextual fit', request: { selected: { kind: GRAPH_SELECTION_KIND.NODE, id: 'review' } }, startAfter: 0, releaseAfter: 300 },
+    ] as const;
+
+    it.each(transitions)('holds $label suppression until a delayed successful operation settles', async ({ request, startAfter, releaseAfter }) => {
+        const pending = Promise.withResolvers<boolean>();
+        const suppressViewportSaveRef = { current: false };
+        const rf = buildRf({ setCenter: vi.fn(() => pending.promise), fitView: vi.fn(() => pending.promise) });
+        const ctx = await mountViewport({ rf, ...request, suppressViewportSaveRef });
+        await act(async () => { vi.advanceTimersByTime(startAfter + releaseAfter); });
+        expect(suppressViewportSaveRef.current).toBe(true);
+        await act(async () => { pending.resolve(true); });
+        expect(suppressViewportSaveRef.current).toBe(false);
+        await ctx.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it.each(transitions)('handles a rejected $label promise and releases suppression after its window', async ({ request, startAfter, releaseAfter }) => {
+        const pending = Promise.withResolvers<boolean>();
+        const suppressViewportSaveRef = { current: false };
+        const rf = buildRf({ setCenter: vi.fn(() => pending.promise), fitView: vi.fn(() => pending.promise) });
+        const ctx = await mountViewport({ rf, ...request, suppressViewportSaveRef });
+        await act(async () => { vi.advanceTimersByTime(startAfter); });
+        await act(async () => { pending.reject(new Error('asynchronous viewport failure')); });
+        expect(suppressViewportSaveRef.current).toBe(true);
+        await act(async () => { vi.advanceTimersByTime(releaseAfter); });
+        expect(suppressViewportSaveRef.current).toBe(false);
+        await ctx.unmount();
+    });
+
+    it.each(transitions)('cancels a pending $label lease on unmount and ignores late rejection', async ({ request, startAfter, releaseAfter }) => {
+        const pending = Promise.withResolvers<boolean>();
+        const suppressViewportSaveRef = { current: false };
+        const rf = buildRf({ setCenter: vi.fn(() => pending.promise), fitView: vi.fn(() => pending.promise) });
+        const ctx = await mountViewport({ rf, ...request, suppressViewportSaveRef });
+        await act(async () => { vi.advanceTimersByTime(startAfter); });
+        await ctx.unmount();
+        expect(suppressViewportSaveRef.current).toBe(false);
+        expect(vi.getTimerCount()).toBe(0);
+        // A subsequent owner can acquire the same external ref after this hook unmounts.
+        suppressViewportSaveRef.current = true;
+        await act(async () => {
+            pending.reject(new Error('late viewport failure'));
+            vi.advanceTimersByTime(releaseAfter);
+        });
+        expect(suppressViewportSaveRef.current).toBe(true);
+    });
+
+    it('retains suppression for overlapping effects and ignores a replaced focus completion', async () => {
+        const oldFocus = Promise.withResolvers<boolean>();
+        const newFocus = Promise.withResolvers<boolean>();
+        const fit = Promise.withResolvers<boolean>();
+        const suppressViewportSaveRef = { current: false };
+        const rf = buildRf({ setCenter: vi.fn().mockReturnValueOnce(oldFocus.promise).mockReturnValueOnce(newFocus.promise), fitView: vi.fn(() => fit.promise) });
+        const ctx = await mountViewport({ rf, focusNodeId: 'start', fitViewNonce: 1, suppressViewportSaveRef });
+        await act(async () => { vi.advanceTimersByTime(450); });
+        await ctx.rerender({ rf, focusNodeId: 'review', fitViewNonce: 1, suppressViewportSaveRef });
+        await act(async () => { oldFocus.resolve(true); });
+        expect(suppressViewportSaveRef.current).toBe(true);
+        await ctx.rerender({ rf, fitViewNonce: 1, suppressViewportSaveRef });
+        expect(suppressViewportSaveRef.current).toBe(true);
+        await act(async () => { newFocus.resolve(true); });
+        expect(suppressViewportSaveRef.current).toBe(true);
+        await act(async () => { fit.resolve(true); });
+        expect(suppressViewportSaveRef.current).toBe(false);
+        await ctx.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('releases a missing-node focus without starting a transition', async () => {
+        const suppressViewportSaveRef = { current: false };
+        const rf = buildRf({ getNode: vi.fn().mockReturnValue(undefined) });
+        const ctx = await mountViewport({ rf, focusNodeId: 'missing', suppressViewportSaveRef });
+        expect(rf.setCenter).not.toHaveBeenCalled();
+        await act(async () => { vi.advanceTimersByTime(350); });
+        expect(suppressViewportSaveRef.current).toBe(false);
+        await ctx.unmount();
+    });
+
 });

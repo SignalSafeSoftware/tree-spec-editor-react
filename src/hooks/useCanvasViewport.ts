@@ -12,6 +12,59 @@ export type UseCanvasViewportOptions = {
     suppressViewportSaveRef: { current: boolean };
 };
 
+type ViewportTransitionOptions = {
+    transition: () => Promise<void>;
+    startAfter?: number;
+    releaseAfter: number;
+    requests: Set<symbol>;
+    suppressViewportSaveRef: { current: boolean };
+};
+
+/** Hold suppression until both the animation and its minimum settling window finish. */
+function scheduleViewportTransition(options: ViewportTransitionOptions): () => void {
+    const { transition, startAfter, releaseAfter, requests, suppressViewportSaveRef } = options;
+    const request = Symbol('viewport-transition');
+    requests.add(request);
+    suppressViewportSaveRef.current = true;
+    let active = true;
+    let settled = false;
+    let windowElapsed = false;
+
+    const release = () => {
+        if (!active || !settled || !windowElapsed) return;
+        active = false;
+        requests.delete(request);
+        suppressViewportSaveRef.current = requests.size > 0;
+    };
+    const run = async () => {
+        try {
+            await transition();
+        } catch {
+            // Navigation is best effort; a failed transition must still release its lease.
+        } finally {
+            settled = true;
+            release();
+        }
+    };
+    const startId = startAfter === undefined ? undefined : globalThis.setTimeout(() => {
+        void run();
+    }, startAfter);
+    if (startAfter === undefined) void run();
+    const releaseId = globalThis.setTimeout(() => {
+        windowElapsed = true;
+        release();
+    }, releaseAfter);
+
+    return () => {
+        if (!active) return;
+        active = false;
+        globalThis.clearTimeout(startId);
+        globalThis.clearTimeout(releaseId);
+        requests.delete(request);
+        suppressViewportSaveRef.current = requests.size > 0;
+    };
+}
+
 export function useCanvasViewport(options: UseCanvasViewportOptions): void {
     const {
         rf,
@@ -22,41 +75,33 @@ export function useCanvasViewport(options: UseCanvasViewportOptions): void {
         suppressViewportSaveRef,
     } = options;
 
+    const viewportRequestsRef = useRef(new Set<symbol>());
     const lastContextualSelectionRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (!focusNodeId) return;
-        suppressViewportSaveRef.current = true;
-        try {
-            const n = rf.getNode(focusNodeId);
-            if (!n) return;
-            rf.setCenter(n.position.x + 150, n.position.y + 60, { zoom: 1, duration: 300 });
-        } catch {
-            // ignore
-        }
-        const releaseId = globalThis.setTimeout(() => {
-            suppressViewportSaveRef.current = false;
-        }, 350);
-        return () => globalThis.clearTimeout(releaseId);
+        return scheduleViewportTransition({
+            transition: async () => {
+                const node = rf.getNode(focusNodeId);
+                if (node) await rf.setCenter(node.position.x + 150, node.position.y + 60, { zoom: 1, duration: 300 });
+            },
+            releaseAfter: 350,
+            requests: viewportRequestsRef.current,
+            suppressViewportSaveRef,
+        });
     }, [focusNodeId, rf, suppressViewportSaveRef]);
 
     useEffect(() => {
         if (!fitViewNonce) return;
-        suppressViewportSaveRef.current = true;
-        const id = globalThis.setTimeout(() => {
-            try {
-                rf.fitView({ padding: 0.2, duration: 300 });
-            } catch {
-                // ignore
-            }
-        }, 100);
-        const releaseId = globalThis.setTimeout(() => {
-            suppressViewportSaveRef.current = false;
-        }, 450);
-        return () => {
-            globalThis.clearTimeout(id);
-            globalThis.clearTimeout(releaseId);
-        };
+        return scheduleViewportTransition({
+            transition: async () => {
+                await rf.fitView({ padding: 0.2, duration: 300 });
+            },
+            startAfter: 100,
+            releaseAfter: 450,
+            requests: viewportRequestsRef.current,
+            suppressViewportSaveRef,
+        });
     }, [fitViewNonce, rf, suppressViewportSaveRef]);
 
     useEffect(() => {
@@ -76,25 +121,19 @@ export function useCanvasViewport(options: UseCanvasViewportOptions): void {
         }
         if (nodeIds.length === 0) return;
 
-        suppressViewportSaveRef.current = true;
-        const id = globalThis.setTimeout(() => {
-            try {
-                rf.fitView({
+        return scheduleViewportTransition({
+            transition: async () => {
+                await rf.fitView({
                     nodes: nodeIds.map((nodeId) => ({ id: nodeId })),
                     padding: 0.35,
                     duration: 250,
                     maxZoom: 1.25,
                 });
-            } catch {
-                // ignore
-            }
-        }, 0);
-        const releaseId = globalThis.setTimeout(() => {
-            suppressViewportSaveRef.current = false;
-        }, 300);
-        return () => {
-            globalThis.clearTimeout(id);
-            globalThis.clearTimeout(releaseId);
-        };
+            },
+            startAfter: 0,
+            releaseAfter: 300,
+            requests: viewportRequestsRef.current,
+            suppressViewportSaveRef,
+        });
     }, [contextualZoom, focusNodeId, rf, selected, suppressViewportSaveRef]);
 }

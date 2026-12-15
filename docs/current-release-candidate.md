@@ -8,6 +8,8 @@ Source compilation and actual packed consumers use `skipLibCheck: false`. Packed
 
 No registry release, tag or publication is implied by this candidate. Caller integrations use explicitly qualified immutable archives until a separately authorized registry release. Historical approved archive/version records remain unchanged. See [RELEASING.md](../RELEASING.md) for publication requirements.
 
+Viewport transitions await React Flow 13 promises and retain the existing minimum settling windows. Rejections preserve best-effort navigation behavior while releasing the request after the window; cleanup removes only its own lease and ignores late completion so overlapping requests retain suppression. Missing-node focus no longer leaves suppression stuck. These lifecycle cases have deferred success, rejection, unmount and overlap regressions.
+
 ## Historical 0.3.6 candidate
 
 The qualified React 18/19 hooks preserve synchronous history authority, batched undo/redo order and autosave identity boundaries. The coordinated dependency minimums match the reviewed learning-package integration.
