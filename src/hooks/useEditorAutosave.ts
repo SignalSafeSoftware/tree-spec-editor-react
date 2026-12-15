@@ -1,4 +1,4 @@
-import { useEffect, type MutableRefObject, type RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 
 import { compileTreeSpec } from '@signalsafe/tree-spec';
 
@@ -17,7 +17,7 @@ export type UseEditorAutosaveOptions = {
     publishing: boolean;
     autosaveStatus: AutosaveStatus;
     setAutosaveStatus: (status: AutosaveStatus) => void;
-    lastSavedKeyRef: MutableRefObject<string>;
+    lastSavedKeyRef: { current: string };
     saveDraftRef: RefObject<UseTreeSpecEditorActions['saveDraft']>;
 };
 

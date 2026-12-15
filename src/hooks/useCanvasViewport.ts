@@ -9,7 +9,7 @@ export type UseCanvasViewportOptions = {
     fitViewNonce?: number;
     contextualZoom?: boolean;
     selected?: GraphSelection;
-    suppressViewportSaveRef: React.MutableRefObject<boolean>;
+    suppressViewportSaveRef: { current: boolean };
 };
 
 export function useCanvasViewport(options: UseCanvasViewportOptions): void {

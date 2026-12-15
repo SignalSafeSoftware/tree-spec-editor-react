@@ -38,8 +38,8 @@ export type UseCanvasGraphStateOptions = {
     issuesByNode: Map<string, { total: number; errors: number; warnings: number; info: number }>;
     readOnly: boolean;
     resizeHeightByNodeId: Record<string, number>;
-    isResizingRef: React.MutableRefObject<boolean>;
-    suppressViewportSaveRef: React.MutableRefObject<boolean>;
+    isResizingRef: { current: boolean };
+    suppressViewportSaveRef: { current: boolean };
 };
 
 export type UseCanvasGraphStateResult = {

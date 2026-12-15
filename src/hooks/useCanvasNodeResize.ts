@@ -5,10 +5,10 @@ import { isNodeLocked, patchEditorHints, type EditorTree } from '@signalsafe/tre
 
 export type UseCanvasNodeResizeOptions = {
     readOnly: boolean;
-    treeRef: React.MutableRefObject<EditorTree>;
+    treeRef: { current: EditorTree };
     onChange: (next: EditorTree) => void;
     setNodes: (value: Node[] | ((nodes: Node[]) => Node[])) => void;
-    isResizingRef: React.MutableRefObject<boolean>;
+    isResizingRef: { current: boolean };
     resizeHeightByNodeId: Record<string, number>;
     setResizeHeightByNodeId: React.Dispatch<React.SetStateAction<Record<string, number>>>;
 };

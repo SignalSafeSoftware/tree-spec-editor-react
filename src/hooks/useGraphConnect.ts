@@ -1,4 +1,4 @@
-import { useCallback, useRef, type MutableRefObject } from 'react';
+import { useCallback, useRef } from 'react';
 import type { Connection, Edge } from 'reactflow';
 import { useReactFlow } from 'reactflow';
 
@@ -15,7 +15,7 @@ import {
 import { isReactFlowPaneTarget } from '../canvas/typeGuards.js';
 
 export type UseGraphConnectOptions = {
-    treeRef: MutableRefObject<EditorTree>;
+    treeRef: { current: EditorTree };
     onChange: (next: EditorTree) => void;
     onSelect?: (sel: GraphSelection) => void;
     readOnly: boolean;

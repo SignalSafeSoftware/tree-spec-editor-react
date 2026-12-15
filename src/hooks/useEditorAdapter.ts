@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 import {
     compileTreeSpec,
@@ -37,7 +37,7 @@ export type UseEditorAdapterOptions = {
     isPublished: boolean;
     setIsPublished: (next: boolean) => void;
     replaceTreeWithoutHistory: (next: EditorTree | null) => void;
-    lastSavedKeyRef: MutableRefObject<string>;
+    lastSavedKeyRef: { current: string };
     setAutosaveStatus: (status: AutosaveStatus) => void;
 };
 
