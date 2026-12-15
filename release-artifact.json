@@ -1,5 +1,5 @@
 {
-    "name": "@signalsafe/tree-spec-editor-react",
-    "version": "0.3.9",
-    "sha256": "e7e6b68cadad5c92377d40a915abb8ed565e9634692a43188fe2677b88ac8910"
+  "name": "@signalsafe/tree-spec-editor-react",
+  "version": "0.4.0",
+  "sha256": "89d3d265283e255d9f6e50347b927562efc5712f37bd30d5b57dead788efcb5f"
 }
