@@ -1,9 +1,9 @@
 import { useGraphEditorCanvas } from '../GraphEditorCanvasContext.js';
-import { BaseEdge, EdgeLabelRenderer, getStraightPath, type EdgeProps } from 'reactflow';
+import { BaseEdge, EdgeLabelRenderer, getStraightPath, type EdgeProps, type Edge } from '@xyflow/react';
 import { labelLanePath } from './labelLanePath.js';
 import { DEFAULT_EDGE_LABEL_WIDTH } from '@signalsafe/tree-spec-editor-core';
 
-export interface WrappedEdgeData {
+export type WrappedEdgeData = {
     choiceId?: string;
     choiceLabel?: string;
     destinationId?: string;
@@ -13,7 +13,7 @@ export interface WrappedEdgeData {
 }
 
 /** Shared routing with a bounded HTML label, outside SVG's single-line text renderer. */
-export function WrappedEdge(props: EdgeProps<WrappedEdgeData>) {
+export function WrappedEdge(props: EdgeProps<Edge<WrappedEdgeData>>) {
     const { id, label, data, style, markerEnd, sourceX, sourceY, targetX, targetY, selected } = props;
     const { onSelectChoice, onSelectNode } = useGraphEditorCanvas();
     const choiceId = data?.choiceId;

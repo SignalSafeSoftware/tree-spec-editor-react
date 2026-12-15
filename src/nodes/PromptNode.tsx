@@ -1,5 +1,5 @@
 import { useCallback, useEffect, type CSSProperties } from 'react';
-import { Handle, NodeResizer, Position, useUpdateNodeInternals, type NodeProps } from 'reactflow';
+import { Handle, NodeResizer, Position, useUpdateNodeInternals, type NodeProps, type Node } from '@xyflow/react';
 
 import {
     editorHintsToStyle,
@@ -37,7 +37,7 @@ import { PromptNodeHeader } from './PromptNodeHeader.js';
 import { PromptNodeToolbar } from './PromptNodeToolbar.js';
 import type { PromptNodeData } from './types.js';
 
-type PromptNodeProps = Readonly<NodeProps<PromptNodeData>>;
+type PromptNodeProps = Readonly<NodeProps<Node<PromptNodeData>>>;
 
 export function PromptNode({ data, selected, id }: PromptNodeProps) {
     const n = data.node;

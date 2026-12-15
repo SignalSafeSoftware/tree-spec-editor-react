@@ -1,4 +1,4 @@
-import { Position, NodeToolbar } from 'reactflow';
+import { Position, NodeToolbar } from '@xyflow/react';
 
 import {
     EDITOR_BTN_GROUP,

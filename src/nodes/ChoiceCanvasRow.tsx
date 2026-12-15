@@ -1,6 +1,6 @@
 import { getOutcomeAppearance } from '../outcomeAppearance.js';
 import { type DragEvent, type MouseEvent } from 'react';
-import { Handle, Position } from 'reactflow';
+import { Handle, Position } from '@xyflow/react';
 
 import { type EditorChoice } from '@signalsafe/tree-spec-editor-core';
 

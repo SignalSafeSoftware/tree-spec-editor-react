@@ -1,3 +1,9 @@
+## 0.4.0 — unpublished candidate
+
+- Replace the `reactflow` 11 peer with maintained `@xyflow/react` ^13.1.0. Hosts must migrate their peer and stylesheet imports; React 18 and 19 remain supported.
+- Use typed node/edge changesets, complete node/edge generic types, explicit color-mode forwarding and nullable programmatic viewport events without changing the public editor prop names or domain behavior.
+- Enable full library checking in source and actual packed React 18/19 consumers, covering every shipped declaration. Preserve strict coverage, dependency, Sonar and OIDC checks.
+
 ## 0.3.9 — 2026-12-03
 
 Simplify canvas edge rendering without changing selection or arrow geometry. Enforce unexpected-console failures, locked npm tooling, CI timeouts, and current verified documentation.

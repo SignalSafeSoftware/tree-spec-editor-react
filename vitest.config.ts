@@ -10,7 +10,7 @@ export default defineConfig({
         dedupe: ["react", "react-dom"],
         alias: [
             {
-                find: "reactflow/dist/style.css",
+                find: "@xyflow/react/style.css",
                 replacement: path.resolve(packageRoot, "tests/support/empty-module.ts"),
             },
             {

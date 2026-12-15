@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ReactFlowInstance } from 'reactflow';
+import type { ReactFlowInstance } from '@xyflow/react';
 
 import { END_NODE_ID, GRAPH_SELECTION_KIND, type GraphSelection } from '@signalsafe/tree-spec-editor-core';
 

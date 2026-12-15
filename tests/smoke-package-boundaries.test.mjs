@@ -131,6 +131,31 @@ describe('package smoke command boundaries', () => {
         );
     });
 
+    it('rejects an invalid unexported shipped declaration with the actual strict compiler', async () => {
+        const { execFileSync } = await vi.importActual('node:child_process');
+        const compiler = new URL('../node_modules/typescript/bin/tsc', import.meta.url);
+        const previous = command.getMockImplementation();
+        command.mockImplementation((executable, args, options) => {
+            const result = previous(executable, args, options);
+            if (args[0] === 'install') {
+                const packageRoot = join(options.cwd, 'node_modules/fixture');
+                mkdirSync(join(packageRoot, 'dist'), { recursive: true });
+                writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({ name: 'fixture', type: 'module', types: './dist/index.d.ts' }));
+                writeFileSync(join(packageRoot, 'dist/index.d.ts'), 'export interface PublicContract { value: string }');
+                writeFileSync(join(packageRoot, 'dist/unexported.d.ts'), 'export type Broken = JSX.Element;');
+            }
+            if (args[0]?.endsWith('typescript/bin/tsc')) {
+                try {
+                    execFileSync(process.execPath, [compiler.pathname, '-p', 'tsconfig.json'], { cwd: options.cwd, encoding: 'utf8', stdio: 'pipe' });
+                } catch (error) {
+                    throw new Error(error.stdout);
+                }
+            }
+            return result;
+        });
+        expect(() => runSmokePackage({ typecheckSubpaths: ['.'] }, fixture())).toThrow("Cannot find namespace 'JSX'");
+    });
+
     it('uses declared peers and fallback compiler/type tools when no development overrides exist', () => {
         runSmokePackage(
             { typecheckSubpaths: ['.'] },
