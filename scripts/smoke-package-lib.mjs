@@ -1,3 +1,4 @@
+import { packagePublicDeclarations } from './public-declarations.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -98,6 +99,7 @@ function runStandaloneBuild(root, npmCmd) {
             stdio: 'inherit',
         });
 
+        packagePublicDeclarations(root);
         fixNodeEsmRelativeImports(path.join(root, 'dist'));
 
         const fixScript = path.join(root, 'scripts/fix-node-esm-relative-imports.ts');
@@ -116,6 +118,9 @@ function runStandaloneBuild(root, npmCmd) {
  * @param {{
  *   runtimeChecks?: Array<{ subpath?: string; exports: string[] }>;
  *   typecheckSubpaths?: string[];
+ *   typecheckSource?: string;
+ *   peerVersions?: Record<string, string>;
+ *   typecheckVersions?: Record<string, string>;
  * }} config
  */
 export function runSmokePackage(config, root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')) {
@@ -147,17 +152,17 @@ export function runSmokePackage(config, root = path.join(path.dirname(fileURLToP
         const dependencies = {
             [pkg.name]: `file:${tgzPath}`,
             ...getRegistryDeps(pkg),
-            ...getPeerInstallVersions(pkg),
+            ...getPeerInstallVersions(pkg, config.peerVersions),
         };
 
         const devDependencies = {};
         if (config.typecheckSubpaths?.length) {
-            devDependencies.typescript = pkg.devDependencies?.typescript || '^5.4.2';
+            devDependencies.typescript = config.typecheckVersions?.typescript ?? pkg.devDependencies?.typescript ?? '^5.4.2';
             if (pkg.peerDependencies?.react) {
                 devDependencies['@types/react'] =
-                    pkg.devDependencies?.['@types/react'] || '^18.2.66';
+                    config.typecheckVersions?.['@types/react'] ?? pkg.devDependencies?.['@types/react'] ?? '^18.2.66';
                 devDependencies['@types/react-dom'] =
-                    pkg.devDependencies?.['@types/react-dom'] || '^18.2.22';
+                    config.typecheckVersions?.['@types/react-dom'] ?? pkg.devDependencies?.['@types/react-dom'] ?? '^18.2.22';
             }
         }
 
@@ -179,12 +184,14 @@ export function runSmokePackage(config, root = path.join(path.dirname(fileURLToP
 
         execFileSync(npmCmd, ['install', '--ignore-scripts', '--strict-peer-deps', '--no-fund', '--no-audit'], { cwd: consumerDir, stdio: 'inherit' });
 
+        execFileSync(npmCmd, ['audit', '--package-lock-only', '--include=dev', '--include=optional', '--include=peer', '--audit-level=info'], { cwd: consumerDir, stdio: 'inherit' });
+
         if (config.runtimeChecks?.length) {
             runRuntimeChecks(consumerDir, pkg.name, config.runtimeChecks);
         }
 
         if (config.typecheckSubpaths?.length) {
-            runTypeChecks(consumerDir, pkg.name, config.typecheckSubpaths);
+            runTypeChecks(consumerDir, pkg.name, config.typecheckSubpaths, config.typecheckSource);
         }
 
         console.log(`smoke-package: OK (${pkg.name}@${pkg.version})`);
@@ -204,10 +211,10 @@ function getRegistryDeps(pkg) {
     return out;
 }
 
-function getPeerInstallVersions(pkg) {
+function getPeerInstallVersions(pkg, versions) {
     const out = {};
     for (const name of Object.keys(pkg.peerDependencies || {})) {
-        out[name] = pkg.devDependencies?.[name] || pkg.peerDependencies[name];
+        out[name] = versions?.[name] ?? pkg.devDependencies?.[name] ?? pkg.peerDependencies[name];
     }
     return out;
 }
@@ -240,15 +247,15 @@ function runRuntimeChecks(consumerDir, packageName, runtimeChecks) {
     execFileSync(process.execPath, [verifyPath], { cwd: consumerDir, stdio: 'inherit' });
 }
 
-function runTypeChecks(consumerDir, packageName, subpaths) {
+function runTypeChecks(consumerDir, packageName, subpaths, source) {
     const importLines = subpaths.map((subpath, index) => {
         const spec = resolveImportSpecifier(packageName, subpath);
         return `import type * as Smoke${index} from ${JSON.stringify(spec)};`;
     });
 
     fs.writeFileSync(
-        path.join(consumerDir, 'consumer.ts'),
-        `${importLines.join('\n')}\nexport {};\n`,
+        path.join(consumerDir, 'consumer.tsx'),
+        source ?? `${importLines.join('\n')}\nexport {};\n`,
     );
     fs.writeFileSync(
         path.join(consumerDir, 'tsconfig.json'),
@@ -260,8 +267,10 @@ function runTypeChecks(consumerDir, packageName, subpaths) {
                     strict: true,
                     noEmit: true,
                     skipLibCheck: false,
+                    exactOptionalPropertyTypes: true,
+                    jsx: 'react-jsx',
                 },
-                include: ['consumer.ts', `node_modules/${packageName}/dist/**/*.d.ts`],
+                include: ['consumer.tsx', `node_modules/${packageName}/dist/**/*.d.ts`],
             },
             null,
             2,
