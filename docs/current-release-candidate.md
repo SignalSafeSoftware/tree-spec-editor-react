@@ -1,4 +1,4 @@
-# Release candidate: @signalsafe/tree-spec-editor-react 0.4.0
+# Release candidate: @signalsafe/tree-spec-editor-react 0.4.1
 
 This unpublished source candidate replaces the React Flow 11 peer with `@xyflow/react` ^13.1.0 (development pin 13.1.0). React 18 and React 19 remain supported. The package retains its public editor prop names, domain tree model, read-only guards, selection, history, autosave and viewport behavior. Its owning canvas callbacks and node/edge types now use the maintained React Flow APIs.
 
@@ -14,7 +14,7 @@ Viewport transitions await React Flow 13 promises and retain the existing minimu
 
 Public declaration packaging now uses the installed TypeScript compiler to resolve the complete graph from every declared public types entry after normal emission. Unreachable private implementation declarations/maps are omitted from the distribution; all source/internal declarations remain in source. Declaration packaging preserves every public declaration and emitted runtime byte. The separate viewport ownership repair below changes the owning runtime to prevent hydration from prematurely releasing programmatic navigation suppression. The strict installed-consumer gate checks every actually shipped declaration, public JSX and all root symbols with exact optional types under TypeScript 5.9/7 and React 18.0/19. A bad unexported declaration deliberately included in the test package still fails that gate.
 
-The previous active 0.4.0 record (SHA256 `89d3d265283e255d9f6e50347b927562efc5712f37bd30d5b57dead788efcb5f`) is preserved exactly under `release-artifacts/candidates/v0.4.0-unpublished-before-public-declarations.json`; it describes an **unpublished, superseded candidate**, not a registry release. The old 0.3.9 historical seal is retained. Declaration packaging changes the normal archive hash. The active record remains fail-closed against the new archive until the replacement is independently qualified and its record is updated; publication additionally requires revised explicit approval for that exact archive. No old-hash approval transfers automatically.
+The previous active 0.4.1 record (SHA256 `89d3d265283e255d9f6e50347b927562efc5712f37bd30d5b57dead788efcb5f`) is preserved exactly under `release-artifacts/candidates/v0.4.1-unpublished-before-public-declarations.json`; it describes an **unpublished, superseded candidate**, not a registry release. The old 0.3.9 historical seal is retained. Declaration packaging changes the normal archive hash. The active record remains fail-closed against the new archive until the replacement is independently qualified and its record is updated; publication additionally requires revised explicit approval for that exact archive. No old-hash approval transfers automatically.
 
 ## Historical 0.3.6 candidate
 

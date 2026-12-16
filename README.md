@@ -1,6 +1,6 @@
 # @signalsafe/tree-spec-editor-react
 
-Unpublished 0.4.0 candidate: migrate the canvas peer to `@xyflow/react` 13.1 while retaining React 18 and 19 support. Hosts must replace the `reactflow` dependency and stylesheet import as described below. This source candidate is not a registry release.
+Unpublished 0.4.1 candidate: migrate the canvas peer to `@xyflow/react` 13.1 while retaining React 18 and 19 support. Hosts must replace the `reactflow` dependency and stylesheet import as described below. This source candidate is not a registry release.
 
 Current source and planned customer-subdomain impact: [current-state summary](docs/current-release-candidate.md).
 
@@ -46,7 +46,7 @@ Host applications that want React Flow default styling should import the stylesh
 import "@xyflow/react/style.css";
 ```
 
-Version 0.4.0 changes the React Flow peer from `reactflow` 11 to the maintained `@xyflow/react` 13 package. Replace old imports with named imports such as `import { ReactFlow } from '@xyflow/react'`. The complete default stylesheet is `@xyflow/react/style.css`; `@xyflow/react/xy-theme.css` is an alternative complete theme. Import one from the host entrypoint. React Flow styles use the `xyflow` CSS layer, so existing unlayered host/theme rules retain precedence.
+Version 0.4.1 changes the React Flow peer from `reactflow` 11 to the maintained `@xyflow/react` 13 package. Replace old imports with named imports such as `import { ReactFlow } from '@xyflow/react'`. The complete default stylesheet is `@xyflow/react/style.css`; `@xyflow/react/xy-theme.css` is an alternative complete theme. Import one from the host entrypoint. React Flow styles use the `xyflow` CSS layer, so existing unlayered host/theme rules retain precedence.
 
 The editor's public prop names and host responsibilities are unchanged. Internally, change callbacks now consume the supported `NodeChangeset` / `EdgeChangeset` APIs, node and edge props use full element types, and explicit color hints use `forceColorMode`. Hosts that directly use React Flow must migrate their own callbacks and types according to the [official v13 migration guide](https://reactflow.dev/learn/troubleshooting/migrate-to-v13). Both React 18 and React 19 run the package behavior suite and strict packed-declaration checks; library checking remains enabled for every shipped declaration.
 

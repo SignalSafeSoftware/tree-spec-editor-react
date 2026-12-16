@@ -1,3 +1,8 @@
+## 0.4.1 — 2026-12-16
+
+- Seal the final coordinated graph canvas archive after dependency and documentation updates. The `v0.4.0` publish gate correctly rejected its stale archive hash before upload; that immutable tag remains unchanged and no 0.4.0 registry publication is claimed.
+- Preserve the React Flow13 migration, strict public declarations, complete native coverage and trusted-publisher requirements.
+
 ## 0.4.0 — 2026-12-16
 
 - Replace the `reactflow` 11 peer with maintained `@xyflow/react` ^13.1.0. Hosts must migrate their peer and stylesheet imports; React 18 and 19 remain supported.
