@@ -1,3 +1,7 @@
+## Final coordinated release 0.4.1 — 2026-12-16
+
+The user authorized this patch release. The old `v0.4.0` tag is preserved: its publish gate rejected a stale archive seal before uploading any package. Build and independently verify the final normal archive, record its fresh version/hash, qualify the exact merged default-branch revision, then publish immutable `v0.4.1` using the existing OIDC workflow. No gate is bypassed and no immutable tag is moved. Verify served registry bytes before dependent adoption.
+
 ## Coordinated graph prerequisite — 2026-12-16
 
 The user authorized publication of `0.4.0` as part of the Page and outcome package release. Qualify the current strict React 18/19 and Node 22/24 consumers, full native coverage, dependency audit and required package SonarCloud checks. Publish the existing version-tag workflow only after the reviewed default-branch revision passes; verify the registry archive before updating downstream pins. DeliveryPlus remains excluded from SonarCloud. Source preparation does not establish registry availability.
