@@ -1,3 +1,7 @@
+## Coordinated graph prerequisite — 2026-12-16
+
+The user authorized publication of `0.4.0` as part of the Page and outcome package release. Qualify the current strict React 18/19 and Node 22/24 consumers, full native coverage, dependency audit and required package SonarCloud checks. Publish the existing version-tag workflow only after the reviewed default-branch revision passes; verify the registry archive before updating downstream pins. DeliveryPlus remains excluded from SonarCloud. Source preparation does not establish registry availability.
+
 # Releasing @signalsafe/tree-spec-editor-react
 
 ## Current npm publishing: GitHub Actions OIDC

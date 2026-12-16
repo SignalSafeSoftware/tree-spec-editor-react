@@ -1,4 +1,4 @@
-## 0.4.0 — unpublished candidate
+## 0.4.0 — 2026-12-16
 
 - Replace the `reactflow` 11 peer with maintained `@xyflow/react` ^13.1.0. Hosts must migrate their peer and stylesheet imports; React 18 and 19 remain supported.
 - Use typed node/edge changesets, complete node/edge generic types, explicit color-mode forwarding and nullable programmatic viewport events without changing the public editor prop names or domain behavior.
