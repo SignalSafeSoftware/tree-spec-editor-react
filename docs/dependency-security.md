@@ -34,7 +34,7 @@ version is identified. The separately
 [withdrawn CVE-2026-112366](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
 does not dispose of this active advisory.
 
-Installed Vite 8.4.2 uses Picomatch in `fsDenyGlob` and then in its file-loading
+Installed Vite 8.4.4 uses Picomatch in `fsDenyGlob` and then in its file-loading
 access check. This is a security-relevant use even though Vite is development
 tooling. The actual documentation renderer starts Vite with `configFile: false`,
 a fixed repository `docs/demo` root, loopback `127.0.0.1` and an ephemeral port.
@@ -63,3 +63,7 @@ must inspect coverage of newly included owned tools and configuration.
 The normal archive is rebuilt and recorded independently. Historical
 `release-artifact.json` and host pins remain unchanged; a changed documentation
 input does not authorize silently replacing a historical release seal.
+
+## Coordinated release review — 2026-12-16
+
+The refreshed Vite `8.4.4` dependency retains the same `fsDenyGlob` check, fixed documentation root and loopback-only authored renderer described above. The exact-revision PR inventory reports zero actionable code issues, zero hotspots and zero overall/new dependency issues. Its two Picomatch records remain the separately withdrawn advisory and the existing repository-scoped Safe applicability decision; neither record is omitted from the unfiltered evidence. No risk status, severity threshold or analysis exclusion was changed for this release. The complete native eligible-file inventory reports zero uncovered lines and conditions.
