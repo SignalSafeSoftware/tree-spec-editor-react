@@ -290,11 +290,6 @@ function TreeSpecGraphInner({
             <div
                 className={joinClasses(className, CANVAS_CLASS)}
                 data-color-mode={colorMode}
-                ref={canvasRef}
-                role="application"
-                aria-label="Tree editor canvas"
-                tabIndex={!readOnly && onAutoLayout ? 0 : -1}
-                onKeyDown={onCanvasKeyDown}
             >
                 <GraphCanvasContextMenu
                     menu={contextMenu}
@@ -305,6 +300,10 @@ function TreeSpecGraphInner({
                     onAutoLayout={onAutoLayout}
                 />
                 <ReactFlow
+                    ref={canvasRef}
+                    aria-label="Tree editor canvas"
+                    tabIndex={!readOnly && onAutoLayout ? 0 : -1}
+                    onKeyDown={onCanvasKeyDown}
                     defaultViewport={savedViewport}
                     forceColorMode={colorMode}
                     elementsSelectable={false}

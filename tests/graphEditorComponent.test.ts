@@ -32,11 +32,18 @@ const reactFlowState = {
 
 vi.mock('@xyflow/react', async (importOriginal) => {
     const { NodeChangeset, EdgeChangeset } = await importOriginal<typeof import('@xyflow/react')>();
-    function MockReactFlow(props: any) {
+    function MockReactFlow(props: any, ref: React.ForwardedRef<HTMLDivElement>) {
         reactFlowState.latestProps = props;
         return React.createElement(
             'div',
-            { 'data-testid': 'reactflow' },
+            {
+                'data-testid': 'reactflow',
+                role: 'application',
+                'aria-label': props['aria-label'],
+                ref,
+                tabIndex: props.tabIndex,
+                onKeyDown: props.onKeyDown,
+            },
             [
                 React.createElement('button', {
                     key: 'pane',
@@ -85,7 +92,7 @@ vi.mock('@xyflow/react', async (importOriginal) => {
     return {
         NodeChangeset,
         EdgeChangeset,
-        ReactFlow: MockReactFlow,
+        ReactFlow: React.forwardRef(MockReactFlow),
         Background: () => React.createElement('div', { 'data-testid': 'background' }),
         Controls: () => React.createElement('div', { 'data-testid': 'controls' }),
         Handle: (props: any) =>
