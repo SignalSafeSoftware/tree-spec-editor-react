@@ -137,7 +137,10 @@ function TreeSpecGraphInner({
         onRepositionChoice,
     });
 
-    const { contextMenu, closeContextMenu, onNodeContextMenu, onPaneContextMenu } = useCanvasContextMenu({
+    const {
+        canvasRef, contextMenu, closeContextMenu, onCanvasKeyDown, onNodeContextMenu, onPaneContextMenu,
+    } = useCanvasContextMenu({
+        nodes: onDeleteNode || onDuplicateNode ? tree.nodes : undefined,
         readOnly,
         onAutoLayout,
     });
@@ -297,6 +300,10 @@ function TreeSpecGraphInner({
                     onAutoLayout={onAutoLayout}
                 />
                 <ReactFlow
+                    ref={canvasRef}
+                    aria-label="Tree editor canvas"
+                    tabIndex={!readOnly && onAutoLayout ? 0 : -1}
+                    onKeyDown={onCanvasKeyDown}
                     defaultViewport={savedViewport}
                     forceColorMode={colorMode}
                     elementsSelectable={false}

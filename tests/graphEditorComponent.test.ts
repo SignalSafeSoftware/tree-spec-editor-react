@@ -32,11 +32,18 @@ const reactFlowState = {
 
 vi.mock('@xyflow/react', async (importOriginal) => {
     const { NodeChangeset, EdgeChangeset } = await importOriginal<typeof import('@xyflow/react')>();
-    function MockReactFlow(props: any) {
+    function MockReactFlow(props: any, ref: React.ForwardedRef<HTMLDivElement>) {
         reactFlowState.latestProps = props;
         return React.createElement(
             'div',
-            { 'data-testid': 'reactflow' },
+            {
+                'data-testid': 'reactflow',
+                role: 'application',
+                'aria-label': props['aria-label'],
+                ref,
+                tabIndex: props.tabIndex,
+                onKeyDown: props.onKeyDown,
+            },
             [
                 React.createElement('button', {
                     key: 'pane',
@@ -52,6 +59,10 @@ vi.mock('@xyflow/react', async (importOriginal) => {
                             key: `node-${node.id}`,
                             type: 'button',
                             'data-testid': `node-${node.id}`,
+                            className: 'react-flow__node',
+                            'data-id': node.id,
+                            tabIndex: 0,
+                            onContextMenu: (event: React.MouseEvent) => props.onNodeContextMenu(event, node),
                             'data-selected': String(Boolean(node.selected)),
                             onClick: (event?: { target?: unknown }) =>
                                 props.onNodeClick?.({ target: event?.target ?? null }, node),
@@ -81,7 +92,7 @@ vi.mock('@xyflow/react', async (importOriginal) => {
     return {
         NodeChangeset,
         EdgeChangeset,
-        ReactFlow: MockReactFlow,
+        ReactFlow: React.forwardRef(MockReactFlow),
         Background: () => React.createElement('div', { 'data-testid': 'background' }),
         Controls: () => React.createElement('div', { 'data-testid': 'controls' }),
         Handle: (props: any) =>
@@ -1187,6 +1198,72 @@ describe('TreeSpecGraphEditor', () => {
             fireEvent.click(layoutItem[0]);
         });
         expect(onAutoLayout).toHaveBeenCalled();
+    });
+
+    it('navigates available node actions and restores focus on Escape, Tab and deletion', () => {
+        const onDeleteNode = vi.fn();
+        const props = { tree: createTree(), onChange: vi.fn(), onDuplicateNode: vi.fn(), onDeleteNode };
+        renderer = render(React.createElement(TreeSpecGraphEditor, props));
+        const node = renderer.getByTestId('node-start');
+        const canvas = renderer.getByRole('application', { name: 'Tree editor canvas' });
+        node.focus();
+        fireEvent.keyDown(node, { key: 'F10', shiftKey: true });
+        const [duplicate, remove] = renderer.getAllByRole('menuitem');
+        expect(document.activeElement).toBe(duplicate);
+        const menu = renderer.getByRole('menu', { name: 'Node actions' });
+        expect(fireEvent.keyDown(menu, { key: 'End' })).toBe(true);
+        expect(document.activeElement).toBe(duplicate);
+        for (const [key, current, expected] of [
+            ['ArrowUp', duplicate, remove], ['ArrowDown', remove, duplicate],
+            ['End', duplicate, remove], ['Home', remove, duplicate],
+        ] as const) {
+            fireEvent.keyDown(current, { key });
+            expect(document.activeElement).toBe(expected);
+        }
+        remove.setAttribute('disabled', '');
+        fireEvent.keyDown(duplicate, { key: 'ArrowDown' });
+        expect(document.activeElement).toBe(duplicate);
+        fireEvent.keyDown(duplicate, { key: 'Escape' });
+        expect(document.activeElement).toBe(node);
+        expect(renderer.queryByRole('menu')).toBeNull();
+
+        fireEvent.contextMenu(node);
+        fireEvent.keyDown(renderer.getByRole('menuitem', { name: 'Duplicate node' }), { key: 'Tab' });
+        expect(renderer.queryByRole('menu')).toBeNull();
+        fireEvent.keyDown(node, { key: 'ContextMenu' });
+        fireEvent.click(renderer.getByRole('menuitem', { name: 'Delete node' }));
+        expect(onDeleteNode).toHaveBeenCalledWith('start');
+        expect(document.activeElement).toBe(canvas);
+    });
+
+    it('closes stale menus and leaves unrelated keyboard targets and read-only nodes alone', () => {
+        const props = { tree: createTree(), onChange: vi.fn(), onDeleteNode: vi.fn(), onAutoLayout: vi.fn() };
+        renderer = render(React.createElement(TreeSpecGraphEditor, props));
+        const canvas = renderer.getByRole('application', { name: 'Tree editor canvas' });
+        const node = renderer.getByTestId('node-review');
+        const edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        canvas.append(edge);
+        expect(fireEvent.keyDown(edge, { key: 'ContextMenu' })).toBe(true);
+        edge.remove();
+        fireEvent.keyDown(renderer.getByTestId('pane'), { key: 'ContextMenu' });
+        expect(renderer.queryByRole('menu')).toBeNull();
+        fireEvent.keyDown(canvas, { key: 'ContextMenu' });
+        const layout = renderer.getByRole('menuitem', { name: 'Auto layout' });
+        expect(document.activeElement).toBe(layout);
+        fireEvent.keyDown(layout, { key: 'Escape' });
+        expect(document.activeElement).toBe(canvas);
+        fireEvent.contextMenu(node);
+        expect(document.activeElement).toBe(renderer.getByRole('menuitem', { name: 'Delete node' }));
+        renderer.rerender(React.createElement(TreeSpecGraphEditor, { ...props, readOnly: true }));
+        expect(renderer.queryByRole('menu')).toBeNull();
+        fireEvent.keyDown(node, { key: 'ContextMenu' });
+        renderer.rerender(React.createElement(TreeSpecGraphEditor, props));
+        expect(renderer.queryByRole('menu')).toBeNull();
+        fireEvent.contextMenu(node);
+        const tree = { ...props.tree, nodes: { start: props.tree.nodes.start }, transitions: [] };
+        renderer.rerender(React.createElement(TreeSpecGraphEditor, { ...props, tree }));
+        expect(renderer.queryByRole('menu')).toBeNull();
+        expect(document.activeElement).toBe(canvas);
     });
 
     it('closes the context menu on Escape and outside pointer down', async () => {

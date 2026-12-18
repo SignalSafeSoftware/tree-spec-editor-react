@@ -7,11 +7,13 @@ import type { EditorTree } from '@signalsafe/tree-spec-editor-core';
 import { act, render, type RenderResult } from '@testing-library/react';
 
 vi.mock('@xyflow/react', () => ({
-    ReactFlow: ({ nodes }: { nodes: unknown[] }) =>
+    ReactFlow: React.forwardRef<HTMLDivElement, { nodes: unknown[] }>(({ nodes }, ref) =>
         React.createElement('div', {
+            ref,
             'data-testid': 'reactflow',
             'data-node-count': String(nodes?.length ?? 0),
         }),
+    ),
     ReactFlowProvider: ({ children }: { children: React.ReactNode }) =>
         React.createElement('div', { 'data-testid': 'provider' }, children),
     Background: () => null,
