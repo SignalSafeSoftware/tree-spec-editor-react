@@ -214,11 +214,13 @@ jobs:
               uses: actions/download-artifact@v8
               with:
                   name: coverage-node24-${{ github.sha }}
-                  path: coverage
+                  path: ${{ runner.temp }}/verified-artifact-1
+                  skip-decompress: true
 
             - name: Verify coverage report
               run: |
                   if [[ "${{ steps.reports.outcome }}" != success ]] ||
+                     ! python3 -m zipfile -e "$RUNNER_TEMP/verified-artifact-1/"* coverage ||
                      [[ "$(cat coverage/revision.txt)" != "$GITHUB_SHA" ]] ||
                      ! sha256sum coverage/lcov.info coverage/config.lcov | cmp - coverage/lcov.sha256; then
                       echo "Coverage unavailable or invalid. Regenerating on Node 24."
