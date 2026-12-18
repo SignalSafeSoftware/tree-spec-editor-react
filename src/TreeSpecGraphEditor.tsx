@@ -137,7 +137,10 @@ function TreeSpecGraphInner({
         onRepositionChoice,
     });
 
-    const { contextMenu, closeContextMenu, onNodeContextMenu, onPaneContextMenu } = useCanvasContextMenu({
+    const {
+        canvasRef, contextMenu, closeContextMenu, onCanvasKeyDown, onNodeContextMenu, onPaneContextMenu,
+    } = useCanvasContextMenu({
+        nodes: onDeleteNode || onDuplicateNode ? tree.nodes : undefined,
         readOnly,
         onAutoLayout,
     });
@@ -287,6 +290,9 @@ function TreeSpecGraphInner({
             <div
                 className={joinClasses(className, CANVAS_CLASS)}
                 data-color-mode={colorMode}
+                ref={canvasRef}
+                tabIndex={!readOnly && onAutoLayout ? 0 : -1}
+                onKeyDown={onCanvasKeyDown}
             >
                 <GraphCanvasContextMenu
                     menu={contextMenu}
