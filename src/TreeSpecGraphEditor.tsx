@@ -291,6 +291,8 @@ function TreeSpecGraphInner({
                 className={joinClasses(className, CANVAS_CLASS)}
                 data-color-mode={colorMode}
                 ref={canvasRef}
+                role="application"
+                aria-label="Tree editor canvas"
                 tabIndex={!readOnly && onAutoLayout ? 0 : -1}
                 onKeyDown={onCanvasKeyDown}
             >

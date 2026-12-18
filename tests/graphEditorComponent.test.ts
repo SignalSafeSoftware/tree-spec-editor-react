@@ -1198,10 +1198,13 @@ describe('TreeSpecGraphEditor', () => {
         const props = { tree: createTree(), onChange: vi.fn(), onDuplicateNode: vi.fn(), onDeleteNode };
         renderer = render(React.createElement(TreeSpecGraphEditor, props));
         const node = renderer.getByTestId('node-start');
-        const canvas = getByAttributes(renderer.container, { 'data-color-mode': 'light' });
+        const canvas = renderer.getByRole('application', { name: 'Tree editor canvas' });
         node.focus();
         fireEvent.keyDown(node, { key: 'F10', shiftKey: true });
         const [duplicate, remove] = renderer.getAllByRole('menuitem');
+        expect(document.activeElement).toBe(duplicate);
+        const menu = renderer.getByRole('menu', { name: 'Node actions' });
+        expect(fireEvent.keyDown(menu, { key: 'End' })).toBe(true);
         expect(document.activeElement).toBe(duplicate);
         for (const [key, current, expected] of [
             ['ArrowUp', duplicate, remove], ['ArrowDown', remove, duplicate],
@@ -1229,7 +1232,7 @@ describe('TreeSpecGraphEditor', () => {
     it('closes stale menus and leaves unrelated keyboard targets and read-only nodes alone', () => {
         const props = { tree: createTree(), onChange: vi.fn(), onDeleteNode: vi.fn(), onAutoLayout: vi.fn() };
         renderer = render(React.createElement(TreeSpecGraphEditor, props));
-        const canvas = getByAttributes(renderer.container, { 'data-color-mode': 'light' });
+        const canvas = renderer.getByRole('application', { name: 'Tree editor canvas' });
         const node = renderer.getByTestId('node-review');
         const edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         canvas.append(edge);

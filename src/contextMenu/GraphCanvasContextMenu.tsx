@@ -6,8 +6,9 @@ import { editorDropdownItemClass } from '../ui/editorClasses.js';
 import type { CanvasContextMenuState } from './types.js';
 
 function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+    if (!(event.target instanceof HTMLButtonElement)) return;
     const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'));
-    const index = items.findIndex((item) => item === event.target);
+    const index = items.indexOf(event.target);
     let next: number;
     switch (event.key) {
         case 'Home': next = 0; break;
